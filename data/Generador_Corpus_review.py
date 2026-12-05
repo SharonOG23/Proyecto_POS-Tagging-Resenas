@@ -1,12 +1,42 @@
 import gc
 import re
 from datetime import datetime
+from pathlib import Path
 import pandas as pd
 
-#Archivos CSV que utilizara la clase:
+#Archivos CSV que utilizara la clase (en Proyecto_POS-Tagging-Resenas/data/raw):
 #IMDB_movie_details.csv
 #IMDB_reviews.csv
 #title.basics.csv
+#Archivo generado (en Proyecto_POS-Tagging-Resenas/data/processed):
+#corpus_movies_3.csv
+
+# -------------------------------------------------------------
+# RUTAS DEL PROYECTO
+# -------------------------------------------------------------
+NOMBRE_PROYECTO = "Proyecto_POS-Tagging-Resenas"
+
+
+def buscar_raiz_proyecto(nombre=NOMBRE_PROYECTO):
+    # Busca la carpeta del proyecto subiendo desde la ubicación de este
+    # archivo y desde la carpeta actual; así funciona aunque el script
+    # se ejecute desde otra carpeta (o desde un notebook, sin __file__).
+    try:
+        inicios = [Path(__file__).resolve().parent, Path.cwd()]
+    except NameError:
+        inicios = [Path.cwd()]
+
+    for inicio in inicios:
+        for carpeta in [inicio, *inicio.parents]:
+            if carpeta.name == nombre:
+                return carpeta
+            if (carpeta / nombre).is_dir():
+                return carpeta / nombre
+
+    raise FileNotFoundError(
+        f"No se encontró la carpeta '{nombre}'. Ejecute el script "
+        f"dentro del proyecto o junto a esa carpeta."
+    )
 
 # =============================================================
 # CLASE Generador_Corpus_review - DESCRIPCION DE LOS METODOS
@@ -18,16 +48,18 @@ import pandas as pd
 # formatear_review_date             : Convierte review_date al formato YYYY-MM-DD, sin depender del idioma del sistema.
 # eliminar_user_id                  : Elimina la columna user_id.
 # usar_primer_genero                : Deja solo el primer género de la columna genre.
+# agregar_periodo                   : Crea la columna periodo ("antes_2010" / "Despues 2010") según el año de release_date y elimina las fechas no válidas.
+# agregar_tipo_obra_y_fuente        : Crea las columnas "Tipo obra" (Pelicula) y "Fuente" (URL del dataset en Kaggle).
 # eliminar_caracteres_especiales    : Quita etiquetas HTML, símbolos raros y espacios repetidos de las columnas de texto.
 # recortar_plot_summary_en_punto    : Corta plot_summary en el primer "." y elimina los resúmenes de menos de 30 caracteres.
 # verificar_nulos_y_blancos         : Elimina las filas que tengan algún valor nulo o vacío en cualquier columna.
 # recortar_review_summary_en_punto  : Corta review_summary en el primer "." y elimina los de menos de 30 caracteres.
 # filtrar_longitud_review_summary   : Elimina las filas cuyo review_summary tenga menos de 30 caracteres.
-# generar_estadisticas              : Calcula e imprime estadísticas del corpus (registros, películas únicas y rating).
+# generar_estadisticas              : Calcula e imprime estadísticas del corpus (registros, películas únicas, rating y periodo).
 # ordenar_columnas                  : Reordena las columnas según ORDEN_COLUMNAS.
 # excluir_columnas_salida           : Quita review_text, plot_synopsis y movie_rating antes de exportar.
 # reducir_dataset                   : Reduce a 10,000 filas con 6 géneros de al menos 500 reseñas e informa cuáles se mantienen y cuáles se eliminan.
-# guardar_corpus                    : Quita saltos de línea de los textos y guarda el corpus en un CSV.
+# guardar_corpus                    : Quita saltos de línea de los textos, crea la carpeta de salida si no existe y guarda el corpus en un CSV.
 # resumen_eliminaciones             : Muestra una tabla con todas las eliminaciones registradas en cada paso.
 # _registrar                        : Agrega al log una entrada con el paso, motivo y filas eliminadas.
 # _verificar_carga                  : Verifica que los archivos ya estén cargados antes de filtrar o unir.
@@ -41,6 +73,20 @@ class Generador_Corpus_review:
     LONGITUD_MINIMA_RESUMEN = 30
     LONGITUD_MINIMA_PLOT_SUMMARY = 30
 
+    # Columnas nuevas: periodo, tipo de obra y fuente
+    COLUMNA_PERIODO = "periodo"
+    COLUMNA_TIPO_OBRA = "Tipo obra"
+    COLUMNA_FUENTE = "Fuente"
+
+    # Año de corte: release_date < 2010 -> antes_2010
+    #               release_date >= 2010 -> Despues 2010 (2010 cuenta como "después")
+    ANIO_CORTE_PERIODO = 2010
+    PERIODO_ANTES = "antes_2010"
+    PERIODO_DESPUES = "Despues 2010"
+
+    TIPO_OBRA = "Pelicula"
+    FUENTE = "https://www.kaggle.com/datasets/rmisra/imdb-spoiler-dataset"
+
     COLUMNAS_TEXTO = [
         "review_text",
         "review_summary",
@@ -51,6 +97,7 @@ class Generador_Corpus_review:
     ORDEN_COLUMNAS = [
         "movie_id",
         "primaryTitle",
+        "Tipo obra",
         "review_date",
         "review_text",
         "review_summary",
@@ -59,15 +106,17 @@ class Generador_Corpus_review:
         "genre",
         "duration",
         "release_date",
+        "periodo",
         "movie_rating",
         "plot_summary",
-        "plot_synopsis"
+        "plot_synopsis",
+        "Fuente"
     ]
 
     # Parámetros para reducir el dataset
-    TOTAL_REGISTROS = 10000
-    NUM_GENEROS = 6
-    MINIMO_POR_GENERO = 500
+    TOTAL_REGISTROS = 25000
+    NUM_GENEROS = 8
+    MINIMO_POR_GENERO = 600
 
     # Columnas que NO se incluyen en el archivo exportado
     COLUMNAS_EXCLUIR_SALIDA = [
@@ -425,6 +474,105 @@ class Generador_Corpus_review:
         return self
 
     # ---------------------------------------------------------
+    # AGREGAR PERIODO (SEGUN RELEASE_DATE)
+    # ---------------------------------------------------------
+    def agregar_periodo(self):
+
+        df = self._corpus_o_error().copy()
+
+        if "release_date" not in df.columns:
+            raise RuntimeError(
+                "La columna 'release_date' no existe en el corpus."
+            )
+
+        # release_date viene como texto (ej. "2017-05-26").
+        texto = (
+            df["release_date"]
+            .fillna("")
+            .astype(str)
+            .str.strip()
+        )
+
+        fechas = pd.to_datetime(
+            texto,
+            format="%Y-%m-%d",
+            errors="coerce"
+        )
+
+        anio = fechas.dt.year
+
+        # Si la fecha no tiene el formato completo (ej. "2017"),
+        # se intenta rescatar el año con 4 dígitos.
+        anio_texto = pd.to_numeric(
+            texto.str.extract(r"\b((?:18|19|20)\d{2})\b")[0],
+            errors="coerce"
+        )
+
+        anio = anio.fillna(anio_texto)
+
+        # Se eliminan las filas sin un año válido en release_date
+        mascara = anio.notna()
+
+        eliminadas = int((~mascara).sum())
+
+        self._registrar(
+            "agregar_periodo",
+            "release_date",
+            "release_date nulo o sin año válido",
+            eliminadas,
+            len(df)
+        )
+
+        df = df[mascara].copy()
+        anio = anio[mascara]
+
+        # 2010 exacto se considera "Despues 2010"
+        df[self.COLUMNA_PERIODO] = (
+            anio.lt(self.ANIO_CORTE_PERIODO)
+            .map({
+                True: self.PERIODO_ANTES,
+                False: self.PERIODO_DESPUES
+            })
+        )
+
+        self.df_corpus = df.reset_index(drop=True)
+
+        conteo = self.df_corpus[self.COLUMNA_PERIODO].value_counts()
+
+        print(
+            f"[agregar_periodo] {eliminadas:,} filas eliminadas "
+            f"(release_date no válido) | "
+            f"{self.PERIODO_ANTES}: "
+            f"{int(conteo.get(self.PERIODO_ANTES, 0)):,} | "
+            f"{self.PERIODO_DESPUES}: "
+            f"{int(conteo.get(self.PERIODO_DESPUES, 0)):,}"
+        )
+
+        return self
+
+    # ---------------------------------------------------------
+    # AGREGAR TIPO DE OBRA Y FUENTE
+    # ---------------------------------------------------------
+    def agregar_tipo_obra_y_fuente(self):
+
+        df = self._corpus_o_error().copy()
+
+        # Todas las obras del dataset son películas y provienen
+        # del mismo dataset de Kaggle.
+        df[self.COLUMNA_TIPO_OBRA] = self.TIPO_OBRA
+        df[self.COLUMNA_FUENTE] = self.FUENTE
+
+        self.df_corpus = df
+
+        print(
+            f"[agregar_tipo_obra_y_fuente] columnas agregadas: "
+            f"'{self.COLUMNA_TIPO_OBRA}' = '{self.TIPO_OBRA}', "
+            f"'{self.COLUMNA_FUENTE}' = '{self.FUENTE}'"
+        )
+
+        return self
+
+    # ---------------------------------------------------------
     # ELIMINAR CARACTERES ESPECIALES
     # ---------------------------------------------------------
     def eliminar_caracteres_especiales(self):
@@ -722,6 +870,17 @@ class Generador_Corpus_review:
             ),
         }
 
+        # Reseñas por periodo (si la columna ya fue creada)
+        if self.COLUMNA_PERIODO in df.columns:
+            conteo = df[self.COLUMNA_PERIODO].value_counts()
+
+            estadisticas[f"reseñas_{self.PERIODO_ANTES}"] = int(
+                conteo.get(self.PERIODO_ANTES, 0)
+            )
+            estadisticas[f"reseñas_{self.PERIODO_DESPUES}"] = int(
+                conteo.get(self.PERIODO_DESPUES, 0)
+            )
+
         print(
             "\n=== ESTADISTICAS DEL CORPUS ==="
         )
@@ -940,10 +1099,13 @@ class Generador_Corpus_review:
     # ---------------------------------------------------------
     def guardar_corpus(
             self,
-            ruta_salida="corpus_peliculas.csv"
+            ruta_salida="corpus_movies_3.csv"
     ):
 
         df = self._corpus_o_error().copy()
+
+        # Se crea la carpeta de salida si no existe
+        Path(ruta_salida).parent.mkdir(parents=True, exist_ok=True)
 
         for col in df.columns:
 
@@ -1058,10 +1220,17 @@ class Generador_Corpus_review:
 # EJECUCION (fuera de la clase, sin indentación)
 # -------------------------------------------------------------
 if __name__ == "__main__":
+    RAIZ = buscar_raiz_proyecto()
+    CARPETA_RAW = RAIZ / "data" / "raw"
+    CARPETA_PROCESSED = RAIZ / "data" / "processed"
+
+    print(f"[rutas] entrada: {CARPETA_RAW}")
+    print(f"[rutas] salida:  {CARPETA_PROCESSED}")
+
     corpus = Generador_Corpus_review(
-        "IMDB_reviews.csv",
-        "IMDB_movie_details.csv",
-        "title.basics.csv"
+        CARPETA_RAW / "IMDB_reviews.csv",
+        CARPETA_RAW / "IMDB_movie_details.csv",
+        CARPETA_RAW / "title.basics.csv"
     )
 
     (
@@ -1072,6 +1241,8 @@ if __name__ == "__main__":
         .formatear_review_date()
         .eliminar_user_id()
         .usar_primer_genero()
+        .agregar_periodo()
+        .agregar_tipo_obra_y_fuente()
         .eliminar_caracteres_especiales()
         .recortar_plot_summary_en_punto()
         .verificar_nulos_y_blancos()
@@ -1084,7 +1255,7 @@ if __name__ == "__main__":
     )
 
     corpus.guardar_corpus(
-        "corpus_peliculas.csv"
+        CARPETA_PROCESSED / "corpus_movies_3.csv"
     )
 
     corpus.resumen_eliminaciones()
