@@ -3,3 +3,4 @@ atlas-credentials.env
 .venv/
 *.env
 
+data/raw/title.basics.csv
