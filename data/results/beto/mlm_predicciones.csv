@@ -1,51 +1,51 @@
 plantilla,ranking,prediccion,probabilidad,sentimiento_estimado
-El guion se siente [MASK] desde la primera escena.,1,bien,0.21525786817073822,neutra/otra
-El guion se siente [MASK] desde la primera escena.,2,así,0.020406469702720642,neutra/otra
-El guion se siente [MASK] desde la primera escena.,3,fresco,0.017877092584967613,neutra/otra
-El guion se siente [MASK] desde la primera escena.,4,cambiado,0.015491974540054798,neutra/otra
-El guion se siente [MASK] desde la primera escena.,5,mejor,0.014976737089455128,neutra/otra
-La fotografía resulta [MASK] en las escenas nocturnas.,1,fundamental,0.0915650799870491,neutra/otra
-La fotografía resulta [MASK] en las escenas nocturnas.,2,esencial,0.05493582412600517,neutra/otra
-La fotografía resulta [MASK] en las escenas nocturnas.,3,atractiva,0.053626351058483124,neutra/otra
-La fotografía resulta [MASK] en las escenas nocturnas.,4,importante,0.04888279363512993,neutra/otra
-La fotografía resulta [MASK] en las escenas nocturnas.,5,interesante,0.03919520974159241,positiva
-El ritmo de la segunda mitad es demasiado [MASK].,1,lento,0.358997106552124,negativa
-El ritmo de la segunda mitad es demasiado [MASK].,2,rápido,0.18786536157131195,neutra/otra
-El ritmo de la segunda mitad es demasiado [MASK].,3,fuerte,0.039436936378479004,neutra/otra
-El ritmo de la segunda mitad es demasiado [MASK].,4,alto,0.034850504249334335,neutra/otra
-El ritmo de la segunda mitad es demasiado [MASK].,5,débil,0.026147738099098206,neutra/otra
-La química entre los dos protagonistas es [MASK].,1,intensa,0.2060229629278183,neutra/otra
-La química entre los dos protagonistas es [MASK].,2,fuerte,0.04993969574570656,neutra/otra
-La química entre los dos protagonistas es [MASK].,3,evidente,0.04720553755760193,neutra/otra
-La química entre los dos protagonistas es [MASK].,4,perfecta,0.02286231331527233,positiva
-La química entre los dos protagonistas es [MASK].,5,buena,0.0218777097761631,positiva
-El villano me pareció [MASK] por su forma de actuar.,1,conocido,0.2273414134979248,neutra/otra
-El villano me pareció [MASK] por su forma de actuar.,2,interesante,0.1154327467083931,positiva
-El villano me pareció [MASK] por su forma de actuar.,3,atractivo,0.07583589106798172,neutra/otra
-El villano me pareció [MASK] por su forma de actuar.,4,gracioso,0.03069630265235901,neutra/otra
-El villano me pareció [MASK] por su forma de actuar.,5,inteligente,0.02272868901491165,neutra/otra
-La banda sonora pasa casi [MASK] durante el clímax.,1,siempre,0.1656123250722885,neutra/otra
-La banda sonora pasa casi [MASK] durante el clímax.,2,inmediatamente,0.1394268423318863,neutra/otra
-La banda sonora pasa casi [MASK] durante el clímax.,3,completamente,0.12544246017932892,neutra/otra
-La banda sonora pasa casi [MASK] durante el clímax.,4,enteramente,0.07673001289367676,neutra/otra
-La banda sonora pasa casi [MASK] durante el clímax.,5,totalmente,0.06618023663759232,neutra/otra
-"Salí del cine con una sensación [MASK], la recomiendo.",1,extraña,0.15958671271800995,neutra/otra
-"Salí del cine con una sensación [MASK], la recomiendo.",2,rara,0.04953799396753311,neutra/otra
-"Salí del cine con una sensación [MASK], la recomiendo.",3,única,0.04400210082530975,neutra/otra
-"Salí del cine con una sensación [MASK], la recomiendo.",4,maravillosa,0.03475259989500046,positiva
-"Salí del cine con una sensación [MASK], la recomiendo.",5,terrible,0.029728932306170464,negativa
-"Salí del cine con una sensación [MASK], no la recomiendo.",1,extraña,0.24232085049152374,neutra/otra
-"Salí del cine con una sensación [MASK], no la recomiendo.",2,rara,0.09113319963216782,neutra/otra
-"Salí del cine con una sensación [MASK], no la recomiendo.",3,terrible,0.05376509949564934,negativa
-"Salí del cine con una sensación [MASK], no la recomiendo.",4,horrible,0.04626207798719406,negativa
-"Salí del cine con una sensación [MASK], no la recomiendo.",5,única,0.01844465360045433,neutra/otra
-"La película me mantuvo [MASK] hasta el final, quería ver más.",1,despierto,0.135239839553833,neutra/otra
-"La película me mantuvo [MASK] hasta el final, quería ver más.",2,vivo,0.13403059542179108,neutra/otra
-"La película me mantuvo [MASK] hasta el final, quería ver más.",3,ocupado,0.06924589723348618,neutra/otra
-"La película me mantuvo [MASK] hasta el final, quería ver más.",4,viva,0.06247248128056526,neutra/otra
-"La película me mantuvo [MASK] hasta el final, quería ver más.",5,ocupada,0.040986984968185425,neutra/otra
-"La película me mantuvo [MASK] hasta el final, miré el reloj varias veces.",1,despierto,0.3317975103855133,neutra/otra
-"La película me mantuvo [MASK] hasta el final, miré el reloj varias veces.",2,despierta,0.09653446078300476,neutra/otra
-"La película me mantuvo [MASK] hasta el final, miré el reloj varias veces.",3,vivo,0.04955689609050751,neutra/otra
-"La película me mantuvo [MASK] hasta el final, miré el reloj varias veces.",4,viva,0.03749483451247215,neutra/otra
-"La película me mantuvo [MASK] hasta el final, miré el reloj varias veces.",5,ocupado,0.03713389113545418,neutra/otra
+El guion se siente [MASK] desde la primera escena.,1,bien,0.2152574062347412,neutra/otra
+El guion se siente [MASK] desde la primera escena.,2,así,0.020406484603881836,neutra/otra
+El guion se siente [MASK] desde la primera escena.,3,fresco,0.01787695288658142,neutra/otra
+El guion se siente [MASK] desde la primera escena.,4,cambiado,0.015491941012442112,neutra/otra
+El guion se siente [MASK] desde la primera escena.,5,mejor,0.014976663514971733,neutra/otra
+La fotografía resulta [MASK] en las escenas nocturnas.,1,fundamental,0.09156441688537598,neutra/otra
+La fotografía resulta [MASK] en las escenas nocturnas.,2,esencial,0.05493537709116936,neutra/otra
+La fotografía resulta [MASK] en las escenas nocturnas.,3,atractiva,0.053626012057065964,neutra/otra
+La fotografía resulta [MASK] en las escenas nocturnas.,4,importante,0.04888234660029411,neutra/otra
+La fotografía resulta [MASK] en las escenas nocturnas.,5,interesante,0.039194997400045395,positiva
+El ritmo de la segunda mitad es demasiado [MASK].,1,lento,0.3589949309825897,negativa
+El ritmo de la segunda mitad es demasiado [MASK].,2,rápido,0.18786458671092987,neutra/otra
+El ritmo de la segunda mitad es demasiado [MASK].,3,fuerte,0.03943666070699692,neutra/otra
+El ritmo de la segunda mitad es demasiado [MASK].,4,alto,0.03485002741217613,neutra/otra
+El ritmo de la segunda mitad es demasiado [MASK].,5,débil,0.026147477328777313,neutra/otra
+La química entre los dos protagonistas es [MASK].,1,intensa,0.20602265000343323,neutra/otra
+La química entre los dos protagonistas es [MASK].,2,fuerte,0.04993933439254761,neutra/otra
+La química entre los dos protagonistas es [MASK].,3,evidente,0.04720551148056984,neutra/otra
+La química entre los dos protagonistas es [MASK].,4,perfecta,0.02286216989159584,positiva
+La química entre los dos protagonistas es [MASK].,5,buena,0.0218775924295187,positiva
+El villano me pareció [MASK] por su forma de actuar.,1,conocido,0.22734153270721436,neutra/otra
+El villano me pareció [MASK] por su forma de actuar.,2,interesante,0.11543158441781998,positiva
+El villano me pareció [MASK] por su forma de actuar.,3,atractivo,0.07583556324243546,neutra/otra
+El villano me pareció [MASK] por su forma de actuar.,4,gracioso,0.0306962002068758,neutra/otra
+El villano me pareció [MASK] por su forma de actuar.,5,inteligente,0.022728504613041878,neutra/otra
+La banda sonora pasa casi [MASK] durante el clímax.,1,siempre,0.16561099886894226,neutra/otra
+La banda sonora pasa casi [MASK] durante el clímax.,2,inmediatamente,0.13942599296569824,neutra/otra
+La banda sonora pasa casi [MASK] durante el clímax.,3,completamente,0.12544158101081848,neutra/otra
+La banda sonora pasa casi [MASK] durante el clímax.,4,enteramente,0.0767291784286499,neutra/otra
+La banda sonora pasa casi [MASK] durante el clímax.,5,totalmente,0.06617983430624008,neutra/otra
+"Salí del cine con una sensación [MASK], la recomiendo.",1,extraña,0.15958605706691742,neutra/otra
+"Salí del cine con una sensación [MASK], la recomiendo.",2,rara,0.049537885934114456,neutra/otra
+"Salí del cine con una sensación [MASK], la recomiendo.",3,única,0.04400204122066498,neutra/otra
+"Salí del cine con una sensación [MASK], la recomiendo.",4,maravillosa,0.03475268930196762,positiva
+"Salí del cine con una sensación [MASK], la recomiendo.",5,terrible,0.029728839173913002,negativa
+"Salí del cine con una sensación [MASK], no la recomiendo.",1,extraña,0.2423200160264969,neutra/otra
+"Salí del cine con una sensación [MASK], no la recomiendo.",2,rara,0.09113270789384842,neutra/otra
+"Salí del cine con una sensación [MASK], no la recomiendo.",3,terrible,0.05376491695642471,negativa
+"Salí del cine con una sensación [MASK], no la recomiendo.",4,horrible,0.046261876821517944,negativa
+"Salí del cine con una sensación [MASK], no la recomiendo.",5,única,0.018444644287228584,neutra/otra
+"La película me mantuvo [MASK] hasta el final, quería ver más.",1,despierto,0.1352393478155136,neutra/otra
+"La película me mantuvo [MASK] hasta el final, quería ver más.",2,vivo,0.13403010368347168,neutra/otra
+"La película me mantuvo [MASK] hasta el final, quería ver más.",3,ocupado,0.069245845079422,neutra/otra
+"La película me mantuvo [MASK] hasta el final, quería ver más.",4,viva,0.062472373247146606,neutra/otra
+"La película me mantuvo [MASK] hasta el final, quería ver más.",5,ocupada,0.04098687693476677,neutra/otra
+"La película me mantuvo [MASK] hasta el final, miré el reloj varias veces.",1,despierto,0.33179470896720886,neutra/otra
+"La película me mantuvo [MASK] hasta el final, miré el reloj varias veces.",2,despierta,0.09653420001268387,neutra/otra
+"La película me mantuvo [MASK] hasta el final, miré el reloj varias veces.",3,vivo,0.049556903541088104,neutra/otra
+"La película me mantuvo [MASK] hasta el final, miré el reloj varias veces.",4,viva,0.03749490901827812,neutra/otra
+"La película me mantuvo [MASK] hasta el final, miré el reloj varias veces.",5,ocupado,0.037133753299713135,neutra/otra

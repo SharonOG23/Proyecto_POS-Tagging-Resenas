@@ -4,3 +4,5 @@ atlas-credentials.env
 *.env
 
 data/raw/title.basics.csv
+data/raw/IMDB_movie_details.csv
+data/raw/IMDB_reviews.csv
