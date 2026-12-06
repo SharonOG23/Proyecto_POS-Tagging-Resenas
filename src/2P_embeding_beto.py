@@ -1,9 +1,10 @@
 """Análisis semántico de reseñas de cine y series en español con BETO.
 
-El script desarrolla tres análisis:
+El script desarrolla cuatro análisis:
 1. Polisemia contextual: la misma palabra recibe embeddings distintos según la oración.
-2. Búsqueda semántica: encuentra reseñas parecidas a una consulta escrita en lenguaje natural.
-3. Masked Language Model: BETO predice palabras ocultas en frases típicas de reseñas.
+2. Comparación con Word2Vec: contrasta los embeddings contextuales con un vector único.
+3. Búsqueda semántica: encuentra reseñas parecidas a una consulta escrita en lenguaje natural.
+4. Masked Language Model: BETO predice palabras ocultas en frases típicas de reseñas.
 
 Los resultados se guardan en data/results/beto/.
 """
@@ -35,13 +36,14 @@ logging.getLogger("transformers").setLevel(logging.ERROR)
 MODELO_BETO = "dccuchile/bert-base-spanish-wwm-cased"
 
 DIR_PROYECTO = Path(__file__).resolve().parent.parent
-RUTA_CSV = DIR_PROYECTO / "data" / "processed" / "processed_es_fa.csv"
+RUTA_CSV = DIR_PROYECTO / "data" / "processed" / "corpus_movies_3_es.csv"
 DIR_RESULTADOS = DIR_PROYECTO / "data" / "results" / "beto"
 RUTA_WORD2VEC = DIR_PROYECTO / "data" / "models" / "word2vec_resenas.kv"
 
 MAX_LENGTH = 256
 BATCH_SIZE = 8
 TOP_K = 5
+COLUMNA_GENERO = "genres"
 MAX_ORACIONES_POR_POLARIDAD = 40
 N_RESENAS_BUSQUEDA = 300  # None = usar el corpus completo
 
@@ -560,16 +562,20 @@ def preparar_buscador(df, tokenizer, modelo, dispositivo):
         muestra = df
     muestra = muestra.reset_index(drop=True)
 
-    textos = [str(texto) for texto in muestra["review_text_es"].fillna("")]
+    textos = [str(texto) for texto in muestra["review_summary_es"].fillna("")]
     print(f"  Generando embeddings de {len(textos):,} reseñas...")
     embeddings = embeddings_promedio(textos, tokenizer, modelo, dispositivo)
 
     ruta_embeddings = DIR_RESULTADOS / "embeddings_resenas.npy"
     np.save(ruta_embeddings, embeddings)
 
-    indice = muestra[
-        ["movie_id", "rating", "main_genre", "review_summary", "review_text_es"]
-    ].copy()
+    columnas_indice = ["movie_id", "rating", "review_summary_es", "plot_summary_es"]
+    if COLUMNA_GENERO in muestra.columns:
+        columnas_indice.insert(2, COLUMNA_GENERO)
+    else:
+        print(f"  Aviso: no existe la columna '{COLUMNA_GENERO}'; se omite el género.")
+
+    indice = muestra[columnas_indice].copy()
     ruta_indice = DIR_RESULTADOS / "resenas_indice.csv"
     indice.to_csv(ruta_indice, index=False)
 
@@ -599,18 +605,19 @@ def buscar_resenas(
 
     for posicion in orden:
         fila = indice.iloc[int(posicion)]
-        texto = " ".join(str(fila["review_text_es"]).split())
+        genero = fila.get(COLUMNA_GENERO, "desconocido")
+        texto = " ".join(str(fila["review_summary_es"]).split())
         fragmento = texto[:180] + ("..." if len(texto) > 180 else "")
         print(
             f"    {similitudes[posicion]:.4f} | rating={fila['rating']} "
-            f"| género={fila['main_genre']} | {fragmento}"
+            f"| género={genero} | {fragmento}"
         )
         resultados.append(
             {
                 "similitud": float(similitudes[posicion]),
                 "movie_id": fila["movie_id"],
                 "rating": fila["rating"],
-                "genero": fila["main_genre"],
+                "genero": genero,
                 "fragmento": fragmento,
             }
         )
@@ -717,7 +724,7 @@ def _configurar_consola():
 
 
 def main():
-    """Ejecuta los tres análisis en orden y guarda los resultados."""
+    """Ejecuta los cuatro análisis en orden y guarda los resultados."""
     _configurar_consola()
     DIR_RESULTADOS.mkdir(parents=True, exist_ok=True)
 
