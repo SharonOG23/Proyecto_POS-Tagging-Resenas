@@ -1255,7 +1255,7 @@ if __name__ == "__main__":
     )
 
     corpus.guardar_corpus(
-        CARPETA_PROCESSED / "corpus_movies_3.csv"
+        CARPETA_PROCESSED / "corpus_movies_3_es.csv"
     )
 
     corpus.resumen_eliminaciones()

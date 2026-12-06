@@ -1,91 +1,199 @@
-"""
-Carga un CSV con columnas:
-    indice_csv, texto_es, embeddings.word2vec_avg
-a una colección de MongoDB.
+"""Sube los resultados de BETO a MongoDB Atlas.
 
-Cada documento queda así:
-{
-    "indice_csv": 0,
-    "texto_es": "Difícilmente puedo describir...",
-    "embeddings": {
-        "word2vec_avg": [0.184731, 0.253717, ...]   # arreglo de 100 floats
-    }
-}
+Carga tres archivos CSV de data/results/beto/ en la colección BETO de la base
+de datos movies_db:
+    - busqueda_resenas.csv
+    - mlm_predicciones.csv
+    - resenas_indice.csv
 
-Requisitos:
-    pip install pymongo pandas
+Cada documento lleva el campo "archivo_origen" para saber de qué CSV viene,
+ya que los tres comparten la misma colección.
 
-Uso:
-    python cargar_mongo.py datos.csv
-    python cargar_mongo.py datos.csv --uri "mongodb+srv://usuario:clave@cluster.mongodb.net" \
-        --db peliculas --coleccion resenas --borrar
+Antes de ejecutar:
+    python -m pip install pymongo pandas
+
+La cadena de conexión se lee del archivo atlas-credentials.env, que se busca
+en la carpeta del proyecto y en las carpetas superiores. También se acepta la
+variable de entorno MONGODB_URI si ya está definida.
 """
 
-import argparse
-import json
+from __future__ import annotations
+
+import os
 import sys
+from datetime import datetime, timezone
+from pathlib import Path
 
 import pandas as pd
-from pymongo import MongoClient, ASCENDING
+from pymongo import MongoClient
+from pymongo.errors import PyMongoError
+
+# ---------------------------------------------------------------------------
+# Configuración
+# ---------------------------------------------------------------------------
+
+DIR_PROYECTO = Path(__file__).resolve().parent.parent
+DIR_BETO = DIR_PROYECTO / "data" / "results" / "beto"
+NOMBRE_ARCHIVO_ENV = "atlas-credentials.env"
+
+ARCHIVOS = [
+    "busqueda_resenas.csv",
+    "mlm_predicciones.csv",
+    "resenas_indice.csv",
+]
+
+NOMBRE_BD = "movies_db"
+NOMBRE_COLECCION = "BETO"
+
+# Si es True, borra los documentos anteriores de cada archivo antes de subirlo,
+# para no duplicar datos al ejecutar el script varias veces.
+REEMPLAZAR_EXISTENTES = True
+
+TAMANO_LOTE = 1000
 
 
-def parsear_vector(valor):
-    """Convierte el texto '[0.1, 0.2, ...]' en una lista de floats."""
-    if pd.isna(valor) or str(valor).strip() == "":
-        return None
-    return [float(x) for x in json.loads(valor)]
+# ---------------------------------------------------------------------------
+# Funciones
+# ---------------------------------------------------------------------------
+
+def _configurar_consola():
+    """Fuerza UTF-8 para que los acentos se vean bien en Windows."""
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
 
 
-def construir_documentos(ruta_csv):
-    df = pd.read_csv(ruta_csv, encoding="utf-8")
+def buscar_archivo_env():
+    """Busca atlas-credentials.env en src/, en el proyecto y en carpetas superiores."""
+    carpetas = [Path(__file__).resolve().parent, *Path(__file__).resolve().parents]
+    for carpeta in carpetas:
+        ruta = carpeta / NOMBRE_ARCHIVO_ENV
+        if ruta.exists():
+            return ruta
+    return None
 
-    columnas = {"indice_csv", "texto_es", "embeddings.word2vec_avg"}
-    faltantes = columnas - set(df.columns)
-    if faltantes:
-        sys.exit(f"Faltan columnas en el CSV: {faltantes}")
 
-    documentos = []
-    for _, fila in df.iterrows():
-        documentos.append({
-            "indice_csv": int(fila["indice_csv"]),
-            "texto_es": str(fila["texto_es"]),
-            "embeddings": {
-                "word2vec_avg": parsear_vector(fila["embeddings.word2vec_avg"])
-            },
-        })
+def leer_archivo_env(ruta):
+    """Lee un archivo .env sencillo (CLAVE=valor) y devuelve un diccionario."""
+    valores = {}
+    for linea in ruta.read_text(encoding="utf-8-sig").splitlines():
+        linea = linea.strip()
+        if not linea or linea.startswith("#") or "=" not in linea:
+            continue
+        clave, valor = linea.split("=", 1)
+        clave = clave.strip()
+        if clave.lower().startswith("export "):
+            clave = clave[7:].strip()
+        valores[clave] = valor.strip().strip('"').strip("'")
+    return valores
+
+
+def obtener_uri():
+    """Obtiene la cadena de conexión del entorno o de atlas-credentials.env."""
+    uri = os.environ.get("MONGODB_URI")
+    if uri:
+        return uri
+
+    ruta_env = buscar_archivo_env()
+    if ruta_env is None:
+        sys.exit(
+            f"No se encontró {NOMBRE_ARCHIVO_ENV}. Colócalo en la carpeta del "
+            f"proyecto ({DIR_PROYECTO})."
+        )
+
+    print(f"Leyendo credenciales de {ruta_env}")
+    valores = leer_archivo_env(ruta_env)
+
+    # Se usa la primera variable cuyo valor sea una cadena de conexión de MongoDB,
+    # sin importar cómo se llame (MONGODB_URI, MONGO_URI, ATLAS_URI, etc.).
+    for valor in valores.values():
+        if valor.startswith(("mongodb://", "mongodb+srv://")):
+            return valor
+
+    claves = ", ".join(valores) or "(ninguna)"
+    sys.exit(
+        f"{ruta_env.name} no tiene ninguna cadena que empiece por "
+        f"'mongodb+srv://' o 'mongodb://'.\nVariables encontradas: {claves}"
+    )
+
+
+def conectar():
+    """Crea la conexión con MongoDB Atlas."""
+    uri = obtener_uri()
+
+    cliente = MongoClient(uri, serverSelectionTimeoutMS=10000)
+    cliente.admin.command("ping")
+    print("Conexión con MongoDB Atlas correcta.\n")
+    return cliente
+
+
+def leer_csv(ruta):
+    """Lee un CSV y lo convierte en una lista de diccionarios para MongoDB."""
+    df = pd.read_csv(ruta, encoding="utf-8")
+    # MongoDB no acepta NaN como valor vacío; se cambia por None (null).
+    df = df.astype(object).where(pd.notna(df), None)
+
+    fecha_carga = datetime.now(timezone.utc)
+    documentos = df.to_dict(orient="records")
+    for documento in documentos:
+        documento["archivo_origen"] = ruta.stem
+        documento["fecha_carga"] = fecha_carga
     return documentos
 
 
+def subir_archivo(coleccion, ruta):
+    """Sube un CSV a la colección y devuelve cuántos documentos insertó."""
+    if not ruta.exists():
+        print(f"  [Omitido] No se encontró {ruta}")
+        return 0
+
+    documentos = leer_csv(ruta)
+    if not documentos:
+        print(f"  [Omitido] {ruta.name} está vacío.")
+        return 0
+
+    if REEMPLAZAR_EXISTENTES:
+        borrados = coleccion.delete_many({"archivo_origen": ruta.stem}).deleted_count
+        if borrados:
+            print(f"  Se borraron {borrados:,} documentos anteriores de {ruta.name}")
+
+    insertados = 0
+    for inicio in range(0, len(documentos), TAMANO_LOTE):
+        lote = documentos[inicio : inicio + TAMANO_LOTE]
+        resultado = coleccion.insert_many(lote)
+        insertados += len(resultado.inserted_ids)
+
+    print(f"  {ruta.name}: {insertados:,} documentos insertados")
+    return insertados
+
+
 def main():
-    p = argparse.ArgumentParser(description="Carga CSV con embeddings a MongoDB")
-    p.add_argument("csv", help="Ruta del archivo CSV")
-    p.add_argument("--uri", default="mongodb://localhost:27017", help="URI de conexión")
-    p.add_argument("--db", default="peliculas", help="Base de datos")
-    p.add_argument("--coleccion", default="resenas", help="Colección")
-    p.add_argument("--lote", type=int, default=1000, help="Documentos por inserción")
-    p.add_argument("--borrar", action="store_true", help="Vaciar la colección antes de cargar")
-    args = p.parse_args()
+    _configurar_consola()
+    print(f"Carpeta de origen: {DIR_BETO}")
+    print(f"Destino: {NOMBRE_BD}.{NOMBRE_COLECCION}\n")
 
-    documentos = construir_documentos(args.csv)
-    print(f"Leídos {len(documentos)} registros del CSV")
+    try:
+        cliente = conectar()
+    except PyMongoError as error:
+        sys.exit(f"No se pudo conectar con MongoDB Atlas: {error}")
 
-    cliente = MongoClient(args.uri)
-    col = cliente[args.db][args.coleccion]
+    try:
+        coleccion = cliente[NOMBRE_BD][NOMBRE_COLECCION]
+        total = 0
+        for nombre in ARCHIVOS:
+            total += subir_archivo(coleccion, DIR_BETO / nombre)
 
-    if args.borrar:
-        col.delete_many({})
-        print("Colección vaciada")
+        coleccion.create_index("archivo_origen")
 
-    # Inserción por lotes
-    for i in range(0, len(documentos), args.lote):
-        col.insert_many(documentos[i:i + args.lote], ordered=False)
-        print(f"  Insertados {min(i + args.lote, len(documentos))}/{len(documentos)}")
-
-    # Índice único para no duplicar registros si se vuelve a cargar
-    col.create_index([("indice_csv", ASCENDING)], unique=True)
-
-    print(f"Listo: {col.count_documents({})} documentos en {args.db}.{args.coleccion}")
-    cliente.close()
+        print(f"\nTotal insertado: {total:,} documentos")
+        print("Documentos en la colección por archivo:")
+        for nombre in ARCHIVOS:
+            origen = Path(nombre).stem
+            cantidad = coleccion.count_documents({"archivo_origen": origen})
+            print(f"  {origen}: {cantidad:,}")
+    except PyMongoError as error:
+        sys.exit(f"Error al subir los datos: {error}")
+    finally:
+        cliente.close()
 
 
 if __name__ == "__main__":
