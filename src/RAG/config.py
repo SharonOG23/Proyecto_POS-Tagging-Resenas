@@ -74,9 +74,86 @@ PERMITIR_FALLBACK_CSV = _booleano_entorno("PERMITIR_FALLBACK_CSV", True)
 
 # Parámetros del pipeline.
 TOP_K = _entero_entorno("TOP_K", 5)
-ESTRATEGIA_CHUNKING = os.getenv("ESTRATEGIA_CHUNKING", "resena_completa").strip().lower()
+# COMENTARIO: 'auto' compara ambas estrategias y usa la mejor en cada ejecución.
+# Para forzar una: ESTRATEGIA_CHUNKING=ventanas o --estrategia ventanas.
+ESTRATEGIA_CHUNKING = os.getenv("ESTRATEGIA_CHUNKING", "auto").strip().lower()
 ORACIONES_POR_VENTANA = _entero_entorno("ORACIONES_POR_VENTANA", 4)
 SOLAPAMIENTO_ORACIONES = _entero_entorno("SOLAPAMIENTO_ORACIONES", 1)
+
+# La ventana de oraciones se mantiene entre 3 y 5: con menos se pierde contexto
+# y con más los fragmentos dejan de ser útiles para la recuperación.
+MIN_ORACIONES_VENTANA = _entero_entorno("MIN_ORACIONES_VENTANA", 3)
+MAX_ORACIONES_VENTANA = _entero_entorno("MAX_ORACIONES_VENTANA", 5)
+
+# Chunking fijo por caracteres.
+# Valor por defecto reducido (50) para que, sobre el corpus actual de reseñas
+# cortas (~54 caracteres promedio), la estrategia fija sí divida los textos y
+# se aprecien diferencias con las otras estrategias. Se puede cambiar con:
+#   --tamano-chunk-fijo N --solapamiento-chunk-fijo M
+TAMANO_CHUNK_FIJO = _entero_entorno("TAMANO_CHUNK_FIJO", 50)
+SOLAPAMIENTO_CHUNK_FIJO = _entero_entorno("SOLAPAMIENTO_CHUNK_FIJO", 10)
+
+
+def normalizar_ventana(oraciones_por_ventana=None, solapamiento=None):
+    """Ajusta el tamaño de la ventana y el solape a valores válidos.
+
+    Devuelve (tamano, solape). Lo usan tanto la creación de chunks como la
+    huella de caché, para que ambos trabajen siempre con los mismos valores.
+    """
+    try:
+        tamano = (
+            ORACIONES_POR_VENTANA
+            if oraciones_por_ventana is None
+            else int(oraciones_por_ventana)
+        )
+    except (TypeError, ValueError):
+        tamano = ORACIONES_POR_VENTANA
+    tamano = min(MAX_ORACIONES_VENTANA, max(MIN_ORACIONES_VENTANA, tamano))
+
+    try:
+        solape = (
+            SOLAPAMIENTO_ORACIONES if solapamiento is None else int(solapamiento)
+        )
+    except (TypeError, ValueError):
+        solape = SOLAPAMIENTO_ORACIONES
+    solape = min(tamano - 1, max(0, solape))
+    return tamano, solape
+
+
+def parametros_chunking(
+    estrategia=None,
+    oraciones_por_ventana=None,
+    solapamiento=None,
+    tamano_chunk_fijo=None,
+    solapamiento_chunk_fijo=None,
+):
+    """Devuelve los parámetros efectivos de chunking para la huella de caché."""
+    nombre = (estrategia or ESTRATEGIA_CHUNKING).strip().lower()
+    if nombre == "ventanas":
+        tamano, solape = normalizar_ventana(oraciones_por_ventana, solapamiento)
+        return {
+            "estrategia": nombre,
+            "oraciones_por_ventana": tamano,
+            "solapamiento_oraciones": solape,
+        }
+    if nombre == "fijo":
+        try:
+            tamano = TAMANO_CHUNK_FIJO if tamano_chunk_fijo is None else int(tamano_chunk_fijo)
+        except (TypeError, ValueError):
+            tamano = TAMANO_CHUNK_FIJO
+        tamano = max(1, tamano)
+        try:
+            solape = SOLAPAMIENTO_CHUNK_FIJO if solapamiento_chunk_fijo is None else int(solapamiento_chunk_fijo)
+        except (TypeError, ValueError):
+            solape = SOLAPAMIENTO_CHUNK_FIJO
+        solape = min(tamano - 1, max(0, solape))
+        return {
+            "estrategia": nombre,
+            "tamano_chunk": tamano,
+            "solapamiento_chunk": solape,
+        }
+    return {"estrategia": nombre}
+
 
 # El corpus usa nombres distintos según la carga. Estos alias los unifican.
 ALIAS_CAMPOS = {

@@ -7,6 +7,9 @@ Uso:
     python src/RAG/pipeline_rag.py --pregunta "¿Qué opinan de la fotografía?"
     python src/RAG/pipeline_rag.py --estrategia ventanas --top-k 5
     python src/RAG/pipeline_rag.py --fuente csv --comparar
+    python src/RAG/pipeline_rag.py --comparar --oraciones-por-ventana 4
+    python src/RAG/pipeline_rag.py --estrategia auto --pregunta "¿Qué opinan de la fotografía?"
+    python src/RAG/pipeline_rag.py --estrategia fijo --tamano-chunk-fijo 400
 """
 
 from __future__ import annotations
@@ -14,7 +17,7 @@ from __future__ import annotations
 import argparse
 
 try:
-    from .chunking import comparar_estrategias, crear_chunks
+    from .chunking import comparar_estrategias, crear_mejores_chunks
     from .config import (
         ESTRATEGIA_CHUNKING,
         FUENTE_DATOS,
@@ -24,8 +27,11 @@ try:
         MODELO_LLM_LIGERO,
         ORACIONES_POR_VENTANA,
         PROVEEDOR_LLM,
+        SOLAPAMIENTO_CHUNK_FIJO,
         SOLAPAMIENTO_ORACIONES,
+        TAMANO_CHUNK_FIJO,
         TOP_K,
+        parametros_chunking,
     )
     from .embeddings import (
         calcular_huella,
@@ -38,7 +44,7 @@ try:
     from .generador_llm import construir_contexto, generar_respuesta
     from .vector_store import crear_indice, cargar_indice, guardar_indice, recuperar_chunks
 except ImportError:  # ejecución directa como script
-    from chunking import comparar_estrategias, crear_chunks
+    from chunking import comparar_estrategias, crear_mejores_chunks
     from config import (
         ESTRATEGIA_CHUNKING,
         FUENTE_DATOS,
@@ -48,8 +54,11 @@ except ImportError:  # ejecución directa como script
         MODELO_LLM_LIGERO,
         ORACIONES_POR_VENTANA,
         PROVEEDOR_LLM,
+        SOLAPAMIENTO_CHUNK_FIJO,
         SOLAPAMIENTO_ORACIONES,
+        TAMANO_CHUNK_FIJO,
         TOP_K,
+        parametros_chunking,
     )
     from embeddings import (
         calcular_huella,
@@ -73,6 +82,10 @@ def pipeline_rag(
     modelo_llm=MODELO_LLM,
     limite=None,
     recargar_cache=False,
+    oraciones_por_ventana=None,
+    solapamiento=None,
+    tamano_chunk_fijo=None,
+    solapamiento_chunk_fijo=None,
 ):
     """Ejecuta los diez pasos del pipeline y devuelve la respuesta final."""
     print("\n" + "=" * 60)
@@ -85,21 +98,38 @@ def pipeline_rag(
     resenas = obtener_resenas(fuente=fuente, limite=limite)
 
     # Paso 2: chunking con los metadatos asociados.
-    chunks = crear_chunks(
+    # COMENTARIO: siempre se comparan las dos estrategias y se continúa con la mejor.
+    seleccion = crear_mejores_chunks(
         resenas,
         estrategia=estrategia,
-        oraciones_por_ventana=ORACIONES_POR_VENTANA,
-        solapamiento=SOLAPAMIENTO_ORACIONES,
+        oraciones_por_ventana=oraciones_por_ventana,
+        solapamiento=solapamiento,
+        tamano_chunk_fijo=tamano_chunk_fijo,
+        solapamiento_chunk_fijo=solapamiento_chunk_fijo,
     )
+    chunks = seleccion["chunks"]
+    estrategia_efectiva = seleccion["estrategia"]
+    parametros_efectivos = seleccion["parametros"]
+    print(f"[OK] Pipeline continúa con '{estrategia_efectiva}' ({len(chunks)} chunks)")
 
+    parametros = parametros_chunking(
+        estrategia_efectiva,
+        parametros_efectivos.get("oraciones_por_ventana"),
+        parametros_efectivos.get("solapamiento_oraciones"),
+        parametros_efectivos.get("tamano_chunk"),
+        parametros_efectivos.get("solapamiento_chunk"),
+    )
     configuracion = {
         "fuente": fuente,
-        "estrategia": estrategia,
+        "estrategia": estrategia_efectiva,
         "modelo_embeddings": modelo_embeddings,
         "prefijo_e5": es_modelo_e5(modelo_embeddings),
-        "oraciones_por_ventana": ORACIONES_POR_VENTANA if estrategia == "ventanas" else None,
-        "solapamiento_oraciones": SOLAPAMIENTO_ORACIONES if estrategia == "ventanas" else None,
+        "oraciones_por_ventana": parametros.get("oraciones_por_ventana"),
+        "solapamiento_oraciones": parametros.get("solapamiento_oraciones"),
     }
+    if estrategia_efectiva == "fijo":
+        configuracion["tamano_chunk_fijo"] = parametros.get("tamano_chunk")
+        configuracion["solapamiento_chunk_fijo"] = parametros.get("solapamiento_chunk")
     huella = calcular_huella(chunks, configuracion)
 
     # Pasos 3 y 4: embeddings desde caché o generados de nuevo.
@@ -139,12 +169,33 @@ def main():
     """Lee los argumentos de línea de comandos y muestra la respuesta final."""
     parser = argparse.ArgumentParser(description="Pipeline RAG sobre reseñas de cine")
     parser.add_argument("--pregunta", help="Pregunta del usuario (si falta, se pide por consola)")
-    parser.add_argument("--estrategia", choices=["resena_completa", "ventanas"],
-                        default=ESTRATEGIA_CHUNKING, help="Estrategia de chunking")
+    # COMENTARIO: por defecto 'auto' elige la mejor; las otras opciones la fuerzan.
+    parser.add_argument(
+        "--estrategia",
+        choices=["auto", "resena_completa", "ventanas", "fijo"],
+        default=ESTRATEGIA_CHUNKING,
+        help="auto elige la mejor; las otras opciones la fuerzan",
+    )
     parser.add_argument("--top-k", type=int, default=TOP_K, help="Cantidad de chunks a recuperar")
     parser.add_argument("--fuente", choices=["mongo", "csv"], default=FUENTE_DATOS,
                         help="Origen del corpus de reseñas")
     parser.add_argument("--limite", type=int, help="Leer solo las primeras N reseñas (pruebas)")
+    parser.add_argument(
+        "--oraciones-por-ventana", type=int, default=ORACIONES_POR_VENTANA,
+        help="Oraciones por chunk con la estrategia 'ventanas' (3 a 5)",
+    )
+    parser.add_argument(
+        "--solapamiento", type=int, default=SOLAPAMIENTO_ORACIONES,
+        help="Oraciones repetidas entre ventanas consecutivas",
+    )
+    parser.add_argument(
+        "--tamano-chunk-fijo", type=int, default=TAMANO_CHUNK_FIJO,
+        help="Caracteres por chunk en la estrategia 'fijo'",
+    )
+    parser.add_argument(
+        "--solapamiento-chunk-fijo", type=int, default=SOLAPAMIENTO_CHUNK_FIJO,
+        help="Caracteres repetidos entre chunks fijos consecutivos",
+    )
     parser.add_argument("--modelo-embeddings", default=MODELO_EMBEDDINGS,
                         help=f"Alternativa: {MODELO_EMBEDDINGS_ALTERNATIVO}")
     parser.add_argument("--proveedor", default=PROVEEDOR_LLM,
@@ -155,13 +206,19 @@ def main():
     parser.add_argument("--recargar-cache", action="store_true",
                         help="Ignora la caché y vuelve a generar embeddings e índice")
     parser.add_argument("--comparar", action="store_true",
-                        help="Compara las dos estrategias de chunking sin usar embeddings ni LLM")
+                        help="Compara las tres estrategias sin usar embeddings ni LLM")
     args = parser.parse_args()
 
     try:
         if args.comparar:
             resenas = obtener_resenas(fuente=args.fuente, limite=args.limite)
-            comparar_estrategias(resenas, ORACIONES_POR_VENTANA, SOLAPAMIENTO_ORACIONES)
+            comparar_estrategias(
+                resenas,
+                args.oraciones_por_ventana,
+                args.solapamiento,
+                args.tamano_chunk_fijo,
+                args.solapamiento_chunk_fijo,
+            )
             return
 
         pregunta = args.pregunta or input("Pregunta: ").strip()
@@ -178,6 +235,10 @@ def main():
             proveedor=args.proveedor,
             modelo_llm=args.modelo_llm,
             limite=args.limite,
+            oraciones_por_ventana=args.oraciones_por_ventana,
+            solapamiento=args.solapamiento,
+            tamano_chunk_fijo=args.tamano_chunk_fijo,
+            solapamiento_chunk_fijo=args.solapamiento_chunk_fijo,
             recargar_cache=args.recargar_cache,
         )
     except (ConnectionError, FileNotFoundError, ValueError, RuntimeError) as error:

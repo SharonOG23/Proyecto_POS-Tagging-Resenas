@@ -4,6 +4,27 @@ Todos los proveedores tienen la misma interfaz, por lo que cambiar de modelo
 solo requiere modificar PROVEEDOR_LLM y MODELO_LLM en la configuración.
 """
 
+# IDICACIÓN: para cambiar de proveedor de IA solo hay que definir la variable
+# de entorno PROVEEDOR_LLM con uno de estos valores: ollama, openai, claude o
+# gemini, y MODELO_LLM con el nombre del modelo que se quiera usar.
+# Ejemplos:
+#   export PROVEEDOR_LLM=ollama
+#   export MODELO_LLM=qwen3:4b
+#
+#   export PROVEEDOR_LLM=openai
+#   export OPENAI_API_KEY=tu-clave-de-openai
+#   export MODELO_LLM=gpt-3.5-turbo
+#
+#   export PROVEEDOR_LLM=claude
+#   export ANTHROPIC_API_KEY=tu-clave-de-claude
+#   export MODELO_LLM=claude-sonnet-4-20250514
+#
+#   export PROVEEDOR_LLM=gemini
+#   export GOOGLE_API_KEY=tu-clave-de-gemini
+#   export MODELO_LLM=gemini-1.5-flash
+#
+# Si no se define PROVEEDOR_LLM, se usa Ollama por defecto con qwen3:4b.
+
 from __future__ import annotations
 
 import os
