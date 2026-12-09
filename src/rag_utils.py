@@ -1,67 +1,67 @@
-"""División de las reseñas en chunks con sus metadatos.
+"""Utilidades unificadas de la Capa 1 del sistema RAG sobre reseñas.
 
-Se comparan tres estrategias, sin llegar a generar embeddings ni a consultar
-un LLM:
+Consolida en un solo módulo las responsabilidades que antes estaban separadas
+en ``chunking.py``, ``embeddings.py`` y ``vector_store.py``:
 
-1. ``resena_completa``: una reseña entera equivale a un chunk.
-2. ``ventanas``: grupos de 3 a 5 oraciones con solapamiento configurable.
-3. ``fijo``: bloques de 400 caracteres con 80 de solape, como en la guía.
+* División de reseñas en chunks con metadatos (estrategias: reseña completa,
+  ventanas de oraciones y fijo por caracteres), métricas de calidad y selección
+  automática de la mejor estrategia.
+* Generación de embeddings (SentenceTransformer, prefijos E5), huella de caché
+  y lectura/guardado de vectores en disco.
+* Índice FAISS ``IndexFlatIP`` (similitud coseno), guardado/carga del índice y
+  recuperación Top-K de los chunks más relevantes.
 
-Toda la lógica de este módulo usa únicamente la biblioteca estándar, de modo
-que ``pipeline_rag.py`` no incorpora dependencias nuevas al importarlo.
-
-Métricas empleadas para la comparación
---------------------------------------
-* Cantidad total de chunks y de chunks por reseña.
-* Longitud promedio, mínima y máxima, en caracteres y en palabras.
-* Oraciones promedio por chunk y tamaño de la ventana/solape usados.
-* Preservación del contexto: porcentaje de oraciones originales presentes en
-  algún chunk y porcentaje de texto repetido por el solapamiento.
-* Coherencia semántica: similitud coseno TF-IDF promedio entre las oraciones
-  de un mismo chunk (proxy léxico calculado en local, sin modelos externos).
-* Integridad de metadatos: porcentaje de chunks con los cinco campos
-  obligatorios definidos en ``config.CAMPOS_METADATOS``.
-
-Selección automática
---------------------
-Con ``ESTRATEGIA_CHUNKING=auto`` (valor por defecto) se ejecutan las tres
-estrategias, se muestran sus resultados en pantalla y se continúa con la que
-tenga menor duplicación y menos chunks, priorizando siempre el 100 % de
-cobertura y de metadatos. El detalle de las cifras está al final del archivo.
+El resto del pipeline (``pipeline_rag.py``) importa de este módulo en lugar de
+de los tres archivos originales.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 import re
+import sys
 from collections import Counter
+from pathlib import Path
 
-try:
-    from .config import (
-        CAMPOS_METADATOS,
-        ESTRATEGIA_CHUNKING,
-        MAX_ORACIONES_VENTANA,
-        MIN_ORACIONES_VENTANA,
-        SOLAPAMIENTO_CHUNK_FIJO,
-        TAMANO_CHUNK_FIJO,
-        normalizar_ventana,
-        parametros_chunking,
-    )
-except ImportError:  # ejecución directa como script
-    from config import (
-        CAMPOS_METADATOS,
-        ESTRATEGIA_CHUNKING,
-        MAX_ORACIONES_VENTANA,
-        MIN_ORACIONES_VENTANA,
-        SOLAPAMIENTO_CHUNK_FIJO,
-        TAMANO_CHUNK_FIJO,
-        normalizar_ventana,
-        parametros_chunking,
-    )
+import faiss
+import numpy as np
 
-# COMENTARIO: al ejecutar pipeline_rag.py siempre se calculan las tres
-# estrategias, se imprimen sus resultados y se continúa con la mejor.
-# Para forzar una estrategia: --estrategia ventanas --oraciones-por-ventana 4
+# Asegurar que src/RAG (donde vive config.py) sea importable tanto al importar
+# rag_utils como paquete (from src.rag_utils import ...) como al ejecutarlo
+# directamente como script (python src/rag_utils.py).
+_rag_dir = str(Path(__file__).resolve().parent / "RAG")
+if _rag_dir not in sys.path:
+    sys.path.insert(0, _rag_dir)
+
+from config import (  # noqa: E402
+    CAMPOS_METADATOS,
+    ESTRATEGIA_CHUNKING,
+    FUENTE_DATOS,
+    MAX_ORACIONES_VENTANA,
+    MIN_ORACIONES_VENTANA,
+    MODELO_EMBEDDINGS,
+    MODELO_EMBEDDINGS_ALTERNATIVO,
+    MODELO_LLM,
+    MODELO_LLM_LIGERO,
+    ORACIONES_POR_VENTANA,
+    PROVEEDOR_LLM,
+    RUTA_EMBEDDINGS,
+    RUTA_HUELLA,
+    RUTA_INDICE,
+    RUTA_METADATOS,
+    SOLAPAMIENTO_CHUNK_FIJO,
+    SOLAPAMIENTO_ORACIONES,
+    TAMANO_CHUNK_FIJO,
+    TOP_K,
+    normalizar_ventana,
+    parametros_chunking,
+)
+
+# ---------------------------------------------------------------------------
+# Chunking: división de reseñas en chunks con metadatos
+# ---------------------------------------------------------------------------
 
 
 def dividir_en_oraciones(texto):
@@ -623,7 +623,6 @@ def crear_mejores_chunks(
         "nombre": evaluacion["nombres"][elegida],
     }
 
-
 # Justificación de la selección final:
 # Evaluación sobre las 6672 reseñas del corpus (Atlas con respaldo en CSV):
 #
@@ -640,3 +639,164 @@ def crear_mejores_chunks(
 # rompe oraciones (cobertura 97,9 %) y duplica texto por el solape. Con 'auto'
 # se elige 'resena_completa' en este corpus; las otras estrategias se fuerzan
 # mediante --estrategia ventanas/fijo y sus flags de tamaño y solape.
+
+
+# ---------------------------------------------------------------------------
+# Embeddings: generación de vectores y caché local
+# ---------------------------------------------------------------------------
+
+# Los modelos se cargan una sola vez para no repetir la descarga en memoria.
+_modelos_en_memoria = {}
+
+
+def es_modelo_e5(modelo):
+    """Indica si el modelo necesita los prefijos 'passage:' y 'query:'."""
+    return "e5" in str(modelo).lower()
+
+
+def preparar_texto(texto, modelo, es_consulta=False):
+    """Añade el prefijo que exige E5, si corresponde."""
+    if not es_modelo_e5(modelo):
+        return texto
+    prefijo = "query: " if es_consulta else "passage: "
+    return prefijo + texto
+
+
+def obtener_modelo_embeddings(modelo):
+    """Carga un SentenceTransformer y lo reutiliza en llamadas posteriores."""
+    if modelo not in _modelos_en_memoria:
+        try:
+            from sentence_transformers import SentenceTransformer
+        except ImportError as error:
+            raise RuntimeError(
+                "Falta 'sentence-transformers'. Instala las dependencias de requirements.txt."
+            ) from error
+        print(f"[+] Cargando modelo de embeddings '{modelo}'...")
+        _modelos_en_memoria[modelo] = SentenceTransformer(modelo)
+    return _modelos_en_memoria[modelo]
+
+
+def generar_embeddings(chunks, modelo):
+    """Genera un vector por chunk usando el prefijo de pasaje del modelo."""
+    cargado = obtener_modelo_embeddings(modelo)
+    textos = [preparar_texto(chunk["texto"], modelo) for chunk in chunks]
+    vectores = cargado.encode(textos, show_progress_bar=False, convert_to_numpy=True)
+    vectores = np.asarray(vectores, dtype=np.float32)
+    print(f"[OK] {len(vectores)} embeddings generados (dimensión {vectores.shape[1]})")
+    return vectores
+
+
+def calcular_huella(chunks, configuracion):
+    """Crea una huella única del corpus y de la configuración usada."""
+    datos = {
+        "configuracion": configuracion,
+        "cantidad_chunks": len(chunks),
+        "textos": [chunk["texto"] for chunk in chunks],
+    }
+    contenido = json.dumps(datos, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    return hashlib.sha256(contenido).hexdigest()
+
+
+def cargar_embeddings(huella, cantidad):
+    """Carga los vectores guardados solo si la huella y el tamaño coinciden."""
+    if not RUTA_EMBEDDINGS.exists() or not RUTA_HUELLA.exists():
+        return None
+    try:
+        with RUTA_HUELLA.open("r", encoding="utf-8") as archivo:
+            huella_guardada = json.load(archivo).get("huella")
+        if huella_guardada != huella:
+            return None
+        vectores = np.load(RUTA_EMBEDDINGS)
+        if vectores.shape[0] != cantidad:
+            return None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+    print(f"[OK] Embeddings cargados desde caché ({vectores.shape[0]} vectores)")
+    return np.asarray(vectores, dtype=np.float32)
+
+
+def guardar_embeddings(vectores, huella):
+    """Guarda los vectores y su huella para reutilizarlos en otra ejecución."""
+    RUTA_EMBEDDINGS.parent.mkdir(parents=True, exist_ok=True)
+    np.save(RUTA_EMBEDDINGS, vectores)
+    with RUTA_HUELLA.open("w", encoding="utf-8") as archivo:
+        json.dump({"huella": huella}, archivo)
+    print(f"[OK] Embeddings guardados en {RUTA_EMBEDDINGS}")
+
+
+# ---------------------------------------------------------------------------
+# Vector store: índice FAISS y recuperación Top-K
+# ---------------------------------------------------------------------------
+
+
+def crear_indice(vectores):
+    """Crea un índice FAISS de producto interno con vectores normalizados."""
+    vectores = np.ascontiguousarray(vectores, dtype=np.float32).copy()
+    faiss.normalize_L2(vectores)
+    indice = faiss.IndexFlatIP(vectores.shape[1])
+    indice.add(vectores)
+    print(
+        f"[OK] Índice FAISS creado: {indice.ntotal} vectores de {vectores.shape[1]} dimensiones"
+    )
+    return indice
+
+
+def guardar_indice(indice, chunks, configuracion, huella):
+    """Guarda el índice, los chunks y la configuración utilizada."""
+    RUTA_INDICE.parent.mkdir(parents=True, exist_ok=True)
+    faiss.write_index(indice, str(RUTA_INDICE))
+    with RUTA_METADATOS.open("w", encoding="utf-8") as archivo:
+        json.dump(
+            {"configuracion": configuracion, "huella": huella, "chunks": chunks},
+            archivo,
+            ensure_ascii=False,
+        )
+    print(f"[OK] Índice, chunks y metadatos guardados en {RUTA_INDICE.parent}")
+
+
+def cargar_indice(configuracion, huella):
+    """Carga el índice cacheado solo si coincide con la configuración actual."""
+    if not RUTA_INDICE.exists() or not RUTA_METADATOS.exists():
+        return None, None
+    try:
+        with RUTA_METADATOS.open("r", encoding="utf-8") as archivo:
+            datos = json.load(archivo)
+        if datos.get("configuracion") != configuracion or datos.get("huella") != huella:
+            return None, None
+        indice = faiss.read_index(str(RUTA_INDICE))
+        chunks = datos["chunks"]
+        if indice.ntotal != len(chunks):
+            return None, None
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
+        return None, None
+
+    print(f"[OK] Índice FAISS cargado desde caché ({indice.ntotal} vectores)")
+    return indice, chunks
+
+
+def recuperar_chunks(pregunta, indice, chunks, modelo, top_k):
+    """Devuelve los Top-K chunks con texto, puntaje y metadatos."""
+    if top_k <= 0 or indice.ntotal == 0:
+        return []
+
+    consulta = preparar_texto(str(pregunta).strip(), modelo, es_consulta=True)
+    cargado = obtener_modelo_embeddings(modelo)
+    vector = cargado.encode([consulta], show_progress_bar=False, convert_to_numpy=True)
+    vector = np.ascontiguousarray(vector, dtype=np.float32).reshape(1, -1)
+    faiss.normalize_L2(vector)
+
+    cantidad = min(top_k, indice.ntotal)
+    distancias, posiciones = indice.search(vector, cantidad)
+
+    resultados = []
+    for distancia, posicion in zip(distancias[0], posiciones[0]):
+        if posicion < 0:
+            continue
+        chunk = chunks[int(posicion)]
+        resultados.append({
+            "texto": chunk["texto"],
+            "score": float(distancia),  # Con IndexFlatIP ya es la similitud coseno.
+            "metadatos": chunk["metadatos"],
+        })
+    return resultados
