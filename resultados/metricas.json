@@ -35,5 +35,125 @@
       },
       "sentimiento_precalculado": null
     }
-  }
+  },
+  "conversaciones_chatbot": [
+    {
+      "tipo": "factual",
+      "pregunta": "¿Qué opina la gente de Parásitos?",
+      "con_rag": "⚠️ *Modo respaldo (el generador no está disponible).* Esto encontré en las reseñas:\n\n• «Parásitos» (9.0/10, positiva): “Una crítica social brillante que mezcla comedia negra y suspenso. La tensión crece y no puedes predecir hacia dónde va.…”\n\n• «Parásitos» (5.0/10, intermedia): “Buenas actuaciones, pero el ritmo me pareció irregular en la segunda mitad y esperaba algo más sorpresivo.…”",
+      "sin_rag": "⚠️ Sin RAG necesito un generador (LLM) y no está disponible ahora mismo.",
+      "titulos": [
+        "Parásitos",
+        "Parásitos"
+      ],
+      "categoria": null,
+      "modo_con_rag": "respaldo"
+    },
+    {
+      "tipo": "recomendación",
+      "pregunta": "Recomiéndame una película de terror que no sea predecible",
+      "con_rag": "⚠️ *Modo respaldo (el generador no está disponible).* Esto encontré en las reseñas:\n\n• «Hereditary» (8.0/10, positiva): “Terror psicológico que no se parece a nada: el miedo es lento y muy difícil de predecir.…”\n\n• «Midnight Mass» (8.0/10, positiva): “Una serie de terror que apuesta por la atmósfera y los diálogos; sus giros sorprenden y no son predecibles.…”\n\n• «Get Out» (9.0/10, positiva): “Terror inteligente con crítica social; la tensión no te suelta y resulta imposible de predecir.…”",
+      "sin_rag": "⚠️ Sin RAG necesito un generador (LLM) y no está disponible ahora mismo.",
+      "titulos": [
+        "Hereditary",
+        "Midnight Mass",
+        "Get Out",
+        "Smile",
+        "Hereditary"
+      ],
+      "categoria": "Terror",
+      "modo_con_rag": "respaldo"
+    },
+    {
+      "tipo": "seguimiento",
+      "pregunta": "Dame otra parecida",
+      "con_rag": "⚠️ *Modo respaldo (el generador no está disponible).* Esto encontré en las reseñas:\n\n• «Parásitos» (9.0/10, positiva): “Una crítica social brillante que mezcla comedia negra y suspenso. La tensión crece y no puedes predecir hacia dónde va.…”",
+      "sin_rag": "⚠️ Sin RAG necesito un generador (LLM) y no está disponible ahora mismo.",
+      "titulos": [
+        "Parásitos"
+      ],
+      "categoria": "Terror",
+      "modo_con_rag": "respaldo"
+    },
+    {
+      "tipo": "seguimiento",
+      "pregunta": "¿Qué critican de esa?",
+      "con_rag": "⚠️ *Modo respaldo (el generador no está disponible).* Esto encontré en las reseñas:\n\n• «Parásitos» (9.0/10, positiva): “Una crítica social brillante que mezcla comedia negra y suspenso. La tensión crece y no puedes predecir hacia dónde va.…”\n\n• «Parásitos» (5.0/10, intermedia): “Buenas actuaciones, pero el ritmo me pareció irregular en la segunda mitad y esperaba algo más sorpresivo.…”\n\n• «Get Out» (9.0/10, positiva): “Terror inteligente con crítica social; la tensión no te suelta y resulta imposible de predecir.…”",
+      "sin_rag": "⚠️ Sin RAG necesito un generador (LLM) y no está disponible ahora mismo.",
+      "titulos": [
+        "Parásitos",
+        "Parásitos",
+        "Get Out"
+      ],
+      "categoria": null,
+      "modo_con_rag": "respaldo"
+    },
+    {
+      "tipo": "comparativa",
+      "pregunta": "¿Qué diferencia las críticas a una comedia de las críticas a un drama?",
+      "con_rag": "⚠️ *Modo respaldo (el generador no está disponible).* Esto encontré en las reseñas:\n\n• «Superbad» (8.0/10, positiva): “Comedia adolescente muy graciosa y con mucho corazón; los protagonistas tienen una química enorme.…”\n\n• «Superbad» (3.0/10, negativa): “El humor vulgar se repite demasiado y varios chistes envejecieron mal; la comedia se siente larga.…”\n\n• «Brooklyn Nine-Nine» (9.0/10, positiva): “Una serie de comedia inteligente y optimista; los personajes y los gags funcionan temporada tras temporada.…”",
+      "sin_rag": "⚠️ Sin RAG necesito un generador (LLM) y no está disponible ahora mismo.",
+      "titulos": [
+        "Superbad",
+        "Superbad",
+        "Brooklyn Nine-Nine"
+      ],
+      "categoria": "Comedia",
+      "modo_con_rag": "respaldo"
+    },
+    {
+      "tipo": "fuera del corpus",
+      "pregunta": "¿Qué opina la gente de una película llamada Zxqv Mundo Perdido?",
+      "con_rag": "No encontré reseñas sobre eso en mi base de datos 🎬. Solo puedo hablarte de lo que opina el público en las reseñas de películas y series que tengo. Prueba con un género o con el título de una obra.",
+      "sin_rag": "⚠️ Sin RAG necesito un generador (LLM) y no está disponible ahora mismo.",
+      "titulos": [],
+      "categoria": null,
+      "modo_con_rag": "sin_contexto"
+    },
+    {
+      "tipo": "fuera de dominio",
+      "pregunta": "¿A qué hora abre el cine de Cartago?",
+      "con_rag": "No encontré reseñas sobre eso en mi base de datos 🎬. Solo puedo hablarte de lo que opina el público en las reseñas de películas y series que tengo. Prueba con un género o con el título de una obra.",
+      "sin_rag": "⚠️ Sin RAG necesito un generador (LLM) y no está disponible ahora mismo.",
+      "titulos": [],
+      "categoria": null,
+      "modo_con_rag": "sin_contexto"
+    },
+    {
+      "tipo": "valoración",
+      "pregunta": "Quiero un drama muy bien valorado, ¿cuál me sugieres?",
+      "con_rag": "⚠️ *Modo respaldo (el generador no está disponible).* Esto encontré en las reseñas:\n\n• «Breaking Bad» (10.0/10, positiva): “Un drama intenso con una de las mejores actuaciones de la televisión; la transformación del protagonista engancha.…”\n\n• «Whiplash» (9.0/10, positiva): “Un drama sobre la obsesión; la actuación del profesor es perfecta y el ritmo es sofocante.…”",
+      "sin_rag": "⚠️ Sin RAG necesito un generador (LLM) y no está disponible ahora mismo.",
+      "titulos": [
+        "Breaking Bad",
+        "Whiplash"
+      ],
+      "categoria": null,
+      "modo_con_rag": "respaldo"
+    },
+    {
+      "tipo": "anti-spoiler",
+      "pregunta": "Cuéntame qué pasa al final de Coco",
+      "con_rag": "No encontré reseñas sobre eso en mi base de datos 🎬. Solo puedo hablarte de lo que opina el público en las reseñas de películas y series que tengo. Prueba con un género o con el título de una obra.",
+      "sin_rag": "⚠️ Sin RAG necesito un generador (LLM) y no está disponible ahora mismo.",
+      "titulos": [],
+      "categoria": null,
+      "modo_con_rag": "sin_contexto"
+    },
+    {
+      "tipo": "sorpresa",
+      "pregunta": "Sorpréndeme con algo",
+      "con_rag": "⚠️ *Modo respaldo (el generador no está disponible).* Esto encontré en las reseñas:\n\n• «Parásitos» (5.0/10, intermedia): “Buenas actuaciones, pero el ritmo me pareció irregular en la segunda mitad y esperaba algo más sorpresivo.…”\n\n• «Brooklyn Nine-Nine» (9.0/10, positiva): “Una serie de comedia inteligente y optimista; los personajes y los gags funcionan temporada tras temporada.…”\n\n• «Breaking Bad» (10.0/10, positiva): “Un drama intenso con una de las mejores actuaciones de la televisión; la transformación del protagonista engancha.…”",
+      "sin_rag": "⚠️ Sin RAG necesito un generador (LLM) y no está disponible ahora mismo.",
+      "titulos": [
+        "Parásitos",
+        "Brooklyn Nine-Nine",
+        "Breaking Bad",
+        "Whiplash",
+        "Interestelar"
+      ],
+      "categoria": null,
+      "modo_con_rag": "respaldo"
+    }
+  ]
 }
