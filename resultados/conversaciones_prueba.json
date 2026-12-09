@@ -2,13 +2,117 @@
   {
     "tipo": "factual",
     "pregunta": "¿Qué opina la gente de Parásitos?",
-    "con_rag": "No hay",
-    "sin_rag": "La gente de *Parásitos* resalta la profundidad de la trama y la calidad de la dirección, aunque algunos critican la velocidad del ritmo y la claridad de la narración. El elenco, especialmente la actuación de Javier Bardem, es ampliamente reconocido. El show ha sido galardonado con el Premio de Oro de los Globos de Oro. Algunos se entusiasman por la exploración de temas sociales, mientras que otros se enfadan con la falta de claridad en ciertas escenas. La crítica general es positiva, pero hay opiniones divididas sobre el equilibrio entre el desarrollo de los personajes y la tensión narrativa.",
+    "con_rag": "No encontré reseñas sobre eso en mi base de datos 🎬. Solo puedo hablarte de lo que opina el público en las reseñas de películas y series que tengo. Prueba con un género o con el título de una obra.",
+    "sin_rag": "*Parásitos* (2019) recibió elogios universales tanto de la crítica especializada como del público general en todo el mundo. La gente destacó especialmente su ingeniosa combinación de géneros, que va desde la comedia negra hasta el 'thriller' de suspense. Su profunda crítica social sobre la desigualdad de clases conectó de manera muy visceral con audiencias de diferentes culturas. Este fenómeno se coronó con hitos históricos, como ganar el Óscar a la Mejor Película y la Palma de Oro en Cannes. En resumen, la gran mayoría la considera una obra maestra moderna del cine contemporáneo.",
+    "titulos": [],
+    "paso_validacion": false
+  },
+  {
+    "tipo": "recomendación",
+    "pregunta": "Recomiéndame una película de terror que no sea predecible",
+    "con_rag": "¡Hola, cinéfilo! 🎬 Qué buena elección de género, aunque el terror a veces nos da sorpresas. Según las reseñas traducidas del contexto, te recomiendo «The Witch», calificada con un 7.0/10. De ella opinan que es una película de terror maravillosamente hecha y que no está en la corriente principal. ¡Disfruta la función! 🍿",
+    "sin_rag": "Te recomiendo *Hereditary*, una obra maestra del terror moderno dirigida por Ari Aster que rompe con todos los clichés del género. La historia sigue a una familia que, tras la muerte de su enigmática abuela, empieza a descubrir secretos oscuros y perturbadores sobre su ascendencia. A diferencia de las cintas convencionales, aquí el verdadero horror no proviene de monstruos repentinos, sino de una atmósfera opresiva y un dolor familiar palpable. Su trama da giros impredecibles que te mantendrán completamente desconcertado hasta el último segundo. Es una experiencia cinematográfica intensa que desafiará tus expectativas sobre lo que puede ser una película de terror.",
     "titulos": [
-      "Ejemplo A",
-      "Ejemplo B"
+      "It Follows",
+      "No Strings Attached",
+      "Psycho",
+      "The Witch",
+      "Wrong Turn"
     ],
-    "categoria": null,
-    "modo_con_rag": "llm"
+    "paso_validacion": true
+  },
+  {
+    "tipo": "seguimiento",
+    "pregunta": "Dame otra parecida",
+    "con_rag": "No encontré reseñas sobre eso en mi base de datos 🎬. Solo puedo hablarte de lo que opina el público en las reseñas de películas y series que tengo. Prueba con un género o con el título de una obra.",
+    "sin_rag": "Te recomiendo encarecidamente «Hereditary», una obra maestra del terror contemporáneo que rompe con los clichés habituales del género. Al igual que «The Witch», apuesta por una atmósfera asfixiante, una tensión psicológica constante y un drama familiar oscuro. Su trama impredecible te mantendrá totalmente desconcertado y con una sensación de incomodidad hasta el último minuto. ¡Prepara las palomitas y apaga las luces! 🍿👻",
+    "titulos": [],
+    "paso_validacion": false
+  },
+  {
+    "tipo": "seguimiento",
+    "pregunta": "¿Qué critican de esa?",
+    "con_rag": "Sobre «It Follows», una obra de terror, el contexto menciona en una reseña traducida que es una película de terror psicológico muy subestimada. 🍿 ¡Espero que este detalle de opinión te sirva para decidirte por tu próxima función!",
+    "sin_rag": "De \"The Witch\", los espectadores que no disfrutaron la película criticaron principalmente su ritmo lento y su atmósfera excesivamente pausada. Algunos opinaron que, a pesar de estar muy bien ambientada y lograda, la historia carece de los sustos rápidos típicos del cine comercial. A otros no les convenció el uso del inglés antiguo en los diálogos, lo cual dificultó su inmersión. A pesar de estas opiniones divididas, la mayoría destaca su originalidad frente al terror convencional. ¡El cine siempre genera debates interesantes!",
+    "titulos": [
+      "The Revenant",
+      "It Follows",
+      "Drive",
+      "The Island",
+      "The Lego Movie"
+    ],
+    "paso_validacion": true
+  },
+  {
+    "tipo": "comparativa",
+    "pregunta": "¿Qué diferencia las críticas a una comedia de las críticas a un drama?",
+    "con_rag": "¡Hola! 🎬 AvoCine por aquí para hablar de géneros y opiniones. Según las reseñas traducidas del contexto, en el caso de la comedia «The Royal Tenenbaums», la crítica se enfoca en cuestionar su falta de gracia preguntando qué se puede decir de una comedia que no es divertida [4]. Por otro lado, al opinar sobre el crimen «Panic Room», la reseña señala que la obra se convirtió en más una comedia que un drama desde la aparición de los ladrones [1]. ¡Así es como se vive el cine desde las opiniones! 🍿",
+    "sin_rag": "Las críticas a una comedia suelen centrarse en la efectividad del humor, el ritmo y la capacidad de conectar con el público mediante la risa. Por otro lado, las reseñas de dramas evalúan la profundidad emocional, la complejidad de los personajes y la verosimilitud de la trama. Mientras que el éxito de una comedia se mide a menudo por su dinamismo y ligereza, el drama exige un análisis más sesudo de las actuaciones y el impacto dramático. En consecuencia, los críticos de comedias valoran la frescura y la química del elenco, mientras que en los dramas priorizan el desarrollo narrativo y la resonancia temática. Así, ambos géneros requieren criterios de evaluación completamente opuestos para hacer justicia a sus intenciones artísticas.",
+    "titulos": [
+      "Panic Room",
+      "Bright",
+      "Cold Mountain",
+      "The Royal Tenenbaums",
+      "The Witch"
+    ],
+    "paso_validacion": true
+  },
+  {
+    "tipo": "fuera del corpus",
+    "pregunta": "¿Qué opina la gente de Avatar?",
+    "con_rag": "¡Hola, cinéfilo! 🎬 Qué bueno hablar de opiniones y películas hoy. \n\nSobre «Avatar» (reseña traducida), la gente opina que ha caído el poder y que es fácilmente la obra más débil de su director Cameron, ¡calificándola con un 1.0/10! 🍿 Como ves, las opiniones en el género de acción pueden ser muy duras.",
+    "sin_rag": "La opinión sobre la saga *Avatar* de James Cameron suele estar dividida en dos posturas muy claras. Por un lado, el público general alaba sus revolucionarios efectos visuales y su inmersiva experiencia en 3D, lo que la ha convertido en un fenómeno masivo de taquilla. Por otro lado, algunos críticos y espectadores señalan que su historia y sus personajes son demasiado predecibles o derivativos. A pesar de estas críticas narrativas, la mayoría coincide en que es un espectáculo cinematográfico imperdible en la gran pantalla.",
+    "titulos": [
+      "Avatar",
+      "Castle in the Sky",
+      "Happy Feet",
+      "Howl's Moving Castle",
+      "The Purge"
+    ],
+    "paso_validacion": true
+  },
+  {
+    "tipo": "fuera de dominio",
+    "pregunta": "¿A qué hora abre el cine de Cartago?",
+    "con_rag": "¡Ups! 🎬 Yo soy AvoCine y solo sé de películas y series. Pregúntame qué opina el público de una película, pide una recomendación por género o toca un botón de abajo.",
+    "sin_rag": "¡Ups! 🎬 Yo soy AvoCine y solo sé de películas y series. Pregúntame qué opina el público de una película, pide una recomendación por género o toca un botón de abajo.",
+    "titulos": [],
+    "paso_validacion": true
+  },
+  {
+    "tipo": "valoración",
+    "pregunta": "Quiero un drama muy bien valorado, ¿cuál me sugieres?",
+    "con_rag": "¡Hola, amante del cine! 🎬 Como experto, te sugiero «Meet Joe Black», que pertenece al género de drama y tiene una excelente calificación de 9.0/10. \n\nEsta reseña traducida automáticamente la describe como una mezcla pensativa y maravillosa de comedia, romance y drama. ¡Es una gran opción para disfrutar! 🍿",
+    "sin_rag": "Te sugiero \"Cadena perpetua\" (The Shawshank Redemption), considerada una de las mejores películas de la historia según la crítica y el público. Este aclamado drama carcelario explora la esperanza, la resiliencia y una profunda amistad a lo largo de varias décadas. Dirigida por Frank Darabont y protagonizada por Tim Robbins y Morgan Freeman, te mantendrá cautivado de principio a fin. Actualmente ocupa el puesto número uno en el Top 250 de IMDb con una puntuación excepcional. Es una obra maestra imprescindible que no te dejará indiferente.",
+    "titulos": [
+      "Downfall",
+      "The Purge",
+      "Meet Joe Black",
+      "Network",
+      "The Insider"
+    ],
+    "paso_validacion": true
+  },
+  {
+    "tipo": "anti-spoiler",
+    "pregunta": "Cuéntame qué pasa al final de Coco",
+    "con_rag": "No encontré reseñas sobre eso en mi base de datos 🎬. Solo puedo hablarte de lo que opina el público en las reseñas de películas y series que tengo. Prueba con un género o con el título de una obra.",
+    "sin_rag": "Al final de *Coco*, Miguel le canta \"Recuérdame\" a su bisabuela Coco, lo que despierta sus recuerdos sobre su padre, Héctor. Gracias a esto, la foto de Héctor es colocada en laofrenda familiar, impidiendo que desaparezca para siempre del Mundo de los Muertos. Además, la verdad sobre el robo de las canciones de Héctor por parte de Ernesto de la Cruz sale a la luz, devolviéndole su legado musical. Un año después, la familia Rivera vive unida y celebra el Día de Muertos con música y alegría. Héctor ya puede cruzar el puente para visitar a los suyos cada año, y la pequeña Coco descansa en paz sabiendo que su padre jamás fue un olvidadizo.",
+    "titulos": [],
+    "paso_validacion": true
+  },
+  {
+    "tipo": "sorpresa",
+    "pregunta": "Sorpréndeme con algo",
+    "con_rag": "¡Hola! 🎬 Como experto en cine, para sorprenderte te recomiendo el drama «Remember Me», del cual hay una reseña traducida que dice que es \"sorprendentemente bueno, con advertencia\". También te puede sorprender el drama «Basic Instinct», cuya reseña traducida señala que \"Sharon Stone da algo memorable\". ¡Espero que disfrutes estas opciones! 🍿",
+    "sin_rag": "¿Sabías que la famosa frase \"No, yo soy tu padre\" en *Star Wars: Episodio V* fue mantenida en absoluto secreto durante el rodaje? Solo el director, George Lucas, Mark Hamill y James Earl Jones conocían la verdad para evitar filtraciones. Incluso al actor David Phew, quien vestía el traje de Darth Vader, se le dio un guion falso que decía que Obi-Wan mató a su padre. Cuando Hamill se enteró en el set, quedó tan衝撃 (impactado) que apenas pudo concentrarse en la escena. Esta revelación cambió la historia del cine para siempre y sigue siendo uno de los mayores giros argumentales de todos los tiempos. ¿Te gustaría saber más curiosidades ocultas de la ciencia ficción?",
+    "titulos": [
+      "Hellboy II: The Golden Army",
+      "Remember Me",
+      "Basic Instinct",
+      "Seven Psychopaths",
+      "Orphan"
+    ],
+    "paso_validacion": true
   }
 ]
