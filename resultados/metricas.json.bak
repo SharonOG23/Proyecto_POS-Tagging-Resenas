@@ -35,5 +35,19 @@
       },
       "sentimiento_precalculado": null
     }
-  }
+  },
+  "conversaciones_chatbot": [
+    {
+      "tipo": "factual",
+      "pregunta": "¿Qué opina la gente de Parásitos?",
+      "con_rag": "",
+      "sin_rag": "La gente de Parásitos tiene opiniones divididas: algunos lo consideran una obra maestra con una trama compleja y profundas temas, mientras que otros lo ven como demasiado oscuro o lento. Es una serie que ha generado debate y admiración en el ámbito de la televisión. La crítica ha sido mixta, con reconocimientos por su escritura y actuación. Parásitos es una de las series más destacadas de la década, con un impacto significativo en el mundo",
+      "titulos": [
+        "Ejemplo A",
+        "Ejemplo B"
+      ],
+      "categoria": null,
+      "modo_con_rag": "llm"
+    }
+  ]
 }

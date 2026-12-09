@@ -249,7 +249,7 @@ def tarjeta_fuente(c):
     cal = f"⭐ {c['calificacion']:g}/10" if c.get("calificacion") is not None else ""
     return html.Div([
         html.Div([html.B(c["titulo_obra"]), html.Span(c["genero_principal"], className="badge"),
-                  html.Span(c["polaridad"], className=f"badge pol-{c['polaridad']}"),
+                  html.Span(c["polaridad"], className=f"badge pol-{c['polaridad'].lower()}"),
                   html.Span(f"reseña {c['origen_texto']}", className="badge"), html.Span(f" {cal}", className="badge")]),
         html.Div(f"“{frag}”", className="frag")], className="src")
 

@@ -124,7 +124,7 @@ class ChatbotEngine:
                 import ollama
                 msgs = [dict(m) for m in mensajes]
                 msgs[-1]["content"] += "\n/no_think"                    # Qwen3: respuesta directa, más rápida
-                r = ollama.chat(model=cfg.OLLAMA_MODEL, messages=msgs, options={"temperature": 0.3})
+                r = ollama.chat(model=cfg.OLLAMA_MODEL, messages=msgs, options={"temperature": 0.3, "num_predict": 350})
                 texto = r["message"]["content"]
             elif cfg.GENERADOR == "anthropic":
                 import anthropic

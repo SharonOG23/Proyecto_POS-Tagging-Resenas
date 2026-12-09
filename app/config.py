@@ -42,7 +42,7 @@ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3:1.7b")      # qwen3:1.7b en lapt
 ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
  
-NOMBRE_BOT = "AvoCine"
+NOMBRE_BOT = "AvoCineCR"
  
 _PERSONALIDAD = {
     "A": "un experto en géneros cinematográficos que recomienda películas y series por género y explica qué distingue la forma de opinar sobre cada uno",
