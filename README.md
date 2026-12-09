@@ -263,6 +263,105 @@ proyecto2-analisis-semantico-resenas-cine/
 
 ---
 
+<h1 align="center">Tercera Parte - Chatbot Cinéfilo con RAG, Fine-Tuning y Plotly Dash 🎬🤖🍿</h1>
+
+Esta tercera y última parte corresponde al **Proyecto #3**, donde se integra todo el recorrido del cuatrimestre sobre el mismo corpus de reseñas de cine y series en español para construir un **agente conversacional funcional** con **RAG (Retrieval-Augmented Generation)**, un **clasificador entrenado por fine-tuning** y una **interfaz web interactiva con Plotly Dash**.
+
+El corpus ampliado reúne entre **25.000 reseñas** distribuidas en al menos **cinco géneros**, combinando reseñas traducidas de los proyectos anteriores y reseñas nativas en español (con resolución de `titulo_obra` mediante `title.basics.tsv.gz` de IMDb cuando aplique).
+
+El sistema se articula alrededor de una personalidad y línea de investigación definidas (`[Línea A: Género / Línea B: Sentimiento / Línea C: Aspecto]`), respetando reglas clave de comportamiento:
+
+- **Sin spoilers:** evita citar reseñas marcadas como spoiler o revelar desenlaces salvo petición explícita.
+- **Honestidad sobre el corpus:** responde a partir de las reseñas recuperadas y reconoce cuando no tiene información en el corpus.
+- **Transparencia sobre el origen:** identifica y contextualiza las reseñas traducidas automáticamente frente a las nativas.
+
+[![RAG](https://img.shields.io/badge/Recuperaci%C3%B3n-RAG%20%2B%20FAISS-009688?style=for-the-badge&logo=python&logoColor=white)]()
+[![Fine-Tuning](https://img.shields.io/badge/Clasificador-Fine--Tuning-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)]()
+[![Ollama](https://img.shields.io/badge/LLM%20Local-Ollama%20%2F%20Qwen3-FF6F00?style=for-the-badge&logo=python&logoColor=white)]()
+[![MongoDB](https://img.shields.io/badge/Base%20de%20datos-MongoDB%20%2B%20CSV-47A248?style=for-the-badge&logo=mongodb&logoColor=white)]()
+[![Plotly Dash](https://img.shields.io/badge/Interfaz%20Web-Plotly%20Dash-3F4F75?style=for-the-badge&logo=plotly&logoColor=white)]()
+
+| Módulo | Herramienta / Enfoque | Objetivo |
+| ------ | --------------------- | -------- |
+| 📚 **Corpus y metadatos** | **MongoDB / CSV + IMDb TSV** | Consolidar 15.000–20.000 reseñas con `texto_es`, `titulo_obra`, `genero_principal`, `calificacion`, `polaridad` y `origen_texto` |
+| 🔎 **Capa 1 — Pipeline RAG** | **sentence-transformers + FAISS (`IndexFlatIP`)** | Chunking con metadatos, embeddings cacheados (`passage:` / `query:`) y búsqueda semántica por coseno |
+| 🎯 **Capa 2 — Fine-Tuning** | **transformers / torch (`[DistilBETO / BETO]`)** | Clasificador especializado (split `70/15/15` agrupado/estratificado) para filtrar y enriquecer respuestas |
+| 💬 **Capa 3 — Motor Conversacional** | **Ollama (`[qwen3:1.7b / qwen3:4b]`)** | Memoria de diálogo (mínimo 5 turnos), prompt de personalidad, reglas anti-spoiler/honestidad y alternativa por API |
+| 🖥️ **Interfaz Web** | **Plotly Dash / `dash-chat`** | Aplicación web interactiva lanzable con un solo comando para la demo en vivo |
+| 📊 **Evaluación** | **Comparativa RAG vs. Sin RAG + Métricas** | Evaluación con y sin RAG (mínimo 10 conversaciones) y métricas del clasificador (`accuracy`, `F1 macro`, matriz de confusión) |
+
+---
+
+## 🧠 Componentes implementados
+
+### Capa 1 — Pipeline RAG
+- Comparación de estrategias de chunking (por ejemplo, reseña completa vs. ventanas de 3–5 oraciones con solapamiento) preservando metadatos.
+- Generación de embeddings con `intfloat/multilingual-e5-small` (o alternativa multilingüe) usando prefijos `passage: ` y `query: `, cacheados en disco.
+- Búsqueda por similitud coseno con `faiss.normalize_L2` y `IndexFlatIP`, manteniendo los metadatos alineados con cada vector.
+
+### Capa 2 — Clasificador por Fine-Tuning
+- Entrenamiento supervisado sobre al menos 3.000 reseñas etiquetadas (máximo 3 épocas, truncamiento a 512 tokens, división `70/15/15` con `seed` fijo y agrupación por `titulo_obra` cuando corresponda).
+- Evaluación en `test` con `accuracy`, `F1 macro` y matriz de confusión, desagregando por `origen_texto` (`traducido` vs. `nativo`).
+- Comparación obligatoria frente a un baseline **zero-shot** y frente al **mejor clasificador del Proyecto #2**.
+
+### Capa 3 — Agente Conversacional y Evaluación
+- Memoria conversacional de los últimos turnos para preguntas de seguimiento (*"Dame otra parecida"*, *"¿Qué critican de esa?"*).
+- Integración del clasificador para filtrar chunks y aportar contexto adicional, con modo de respaldo si el generador no está disponible.
+- Evaluación comparativa **Con RAG vs. Sin RAG** en al menos 10 casos de prueba (factuales, seguimiento, comparativas, fuera del corpus, fuera de dominio, anti-spoiler, etc.) registrada en `resultados/metricas.json`[cite: 2, 10, 12, 13, 16].
+
+---
+
+## 🚀 Instalación y ejecución rápida
+
+### 1. Instalar dependencias y preparar el modelo local
+```bash
+pip install transformers datasets accelerate sentence-transformers faiss-cpu torch scikit-learn pandas numpy pymongo dash dash-chat ollama
+```
+---
+
+## 📂 Estructura del proyecto
+
+```
+proyecto3_chatbot_cinefilo/
+|-- notebooks/
+|   |-- 01_exploracion_corpus.ipynb       # Estadísticas del corpus, fuentes y títulos
+|   |-- 02_rag_pipeline.ipynb           # Chunking + embeddings + FAISS + generador
+|   |-- 03_finetuning_clasificador.ipynb  # Entrenamiento y evaluación del clasificador
+|   |-- 04_chatbot_completo.ipynb         # Pruebas integradas y comparativa Con/Sin RAG
+|
+|-- app/
+|   |-- chatbot_app.py                  # Aplicación web Plotly Dash (punto de entrada)
+|   |-- config.py                       # Variables de entorno, rutas y configuración
+|
+|-- src/
+|   |-- rag_utils.py                    # Chunking, embeddings, FAISS y búsqueda
+|   |-- finetuning_utils.py             # Dataset, entrenamiento y evaluación
+|   |-- chatbot_engine.py               # Memoria, prompt, clasificador y generación
+|
+|-- data/
+|   |-- corpus_resenas.csv              # Corpus limpio exportado (Proyectos 1, 2 y 3)
+|   |-- embeddings_cache/               # Embeddings precalculados en disco
+|
+|-- models/                             # Modelo fine-tuneado guardado o enlace/ZIP
+|-- resultados/                         # Métricas, matrices de confusión y pruebas del chatbot
+|-- README.md                           # Documentación general del proyecto
+|-- USO_DE_IA.md                        # Documentación obligatoria del uso de IA
+```
+---
+
+## 📝 Rúbrica de evaluación
+
+| Peso | Criterio |
+|------|----------|
+| 20% | Pipeline RAG |
+| 20% | Fine-Tuning del Clasificador |
+| 20% | Chatbot y Experiencia de Usuario |
+| 20% | Interfaz Web y Demo |
+| 20% | Documentación y Análisis |
+| **TOTAL** | 100% |
+
+---
+
 ## 👥 Equipo
 
 - Marco Álvarez Quirós.
@@ -271,7 +370,7 @@ proyecto2-analisis-semantico-resenas-cine/
 
 **Profesor:** Osvaldo Gónzalez Chaves  
 **Curso:** Minería de Textos 2026  
-**Fecha de entrega:** 18 de noviembre de 2026
+**Fecha de entrega:** 09 de diciembre de 2026
 
 ---
 
