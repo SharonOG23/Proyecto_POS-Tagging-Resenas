@@ -6,3 +6,17 @@ atlas-credentials.env
 data/raw/title.basics.csv
 data/raw/IMDB_movie_details.csv
 data/raw/IMDB_reviews.csv
+data/results/finetunning_movies/config.json
+data/results/finetunning_movies/model.safetensors
+data/results/finetunning_movies/tokenizer.json
+data/results/finetunning_movies/tokenizer_config.json
+data/results/finetunning_movies/training_args.bin
+results_finetuning/checkpoint-716/model.safetensors
+results_finetuning/checkpoint-716/config.json
+results_finetuning/checkpoint-716/optimizer.pt
+results_finetuning/checkpoint-716/rng_state.pth
+results_finetuning/checkpoint-716/scheduler.pt
+results_finetuning/checkpoint-716/tokenizer.json
+results_finetuning/checkpoint-716/tokenizer_config.json
+results_finetuning/checkpoint-716/trainer_state.json
+src/finetuning_clasificador.py

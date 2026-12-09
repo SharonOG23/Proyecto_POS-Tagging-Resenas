@@ -125,3 +125,45 @@ salida.to_csv("embeddings.word2vec_avg.csv", index=False, encoding="utf-8")
 **Reflexión:** Usar la IA en esta parte me ayudó a entender cómo se puede estructurar un modelo como Word2Vec para integrarlo con una base de datos. Aprendí que aunque Word2Vec opera a nivel de palabra individual, es una práctica común en minería de textos sumarizar un texto completo promediando los vectores de sus términos para obtener un único vector representativo por documento.
 
 -----
+
+### Herramienta utilizada: Claude.
+### Tarea: Realizar finetunnig con los datos exportados a mongo db y realizar las pruebas respectivas al modelo.
+
+**Ejemplo del prompt:** ' Requiero generar una clase que me permita realizar finetuning a un corpus de resenas de peliculas con su respectivo pipline'
+
+------
+
+**Respuesta:**
+'
+cargar_datos(): usa por defecto el corpus IMDB de Hugging Face, o un CSV propio. Divide los datos en train, validación y test de forma estratificada. Las etiquetas pueden venir como texto ("positivo") o como números.
+tokenizar(): limpia el HTML de las reseñas y trunca cada texto a max_longitud.
+construir_modelo(): crea el AutoModelForSequenceClassification y el Trainer. Usa early stopping, guarda el mejor checkpoint según F1 macro y activa fp16 si hay GPU.
+entrenar(), evaluar() y guardar(): entrenan, calculan accuracy, F1, precisión y recall en el conjunto de test, y guardan el modelo y el tokenizer.
+crear_pipeline() y predecir(): hacen la inferencia con pipeline("text-classification"), ya sea con el modelo recién entrenado o con uno guardado en disco.
+ejecutar_pipeline_completo(): corre todos los pasos anteriores de una vez.'
+
+
+```
+'
+if __name__ == "__main__":
+    cfg = _parse_args()
+    ft = FineTunerResenas(cfg)
+    metricas = ft.ejecutar_pipeline_completo()
+    print("\nMétricas finales (test):", metricas)
+
+    ejemplos = [
+        "This movie was absolutely wonderful, the acting was superb.",
+        "A boring, predictable plot. I wasted two hours of my life.",
+    ]
+    for texto, pred in zip(ejemplos, ft.predecir(ejemplos, todas_las_puntuaciones=True)):
+        print(f"\n{texto}\n  -> {pred}") '
+
+```
+
+-----
+
+**Reflexión:** .
+
+El uso de la inteligencia artificial fue de gran provecho en el desarrollo del proyecto. A partir del código suministrado por el profesor, la herramienta nos ayudó a adaptarlo al corpus de reseñas de películas y a estructurar el proceso de fine-tuning: carga y limpieza de datos, tokenización, entrenamiento, evaluación e inferencia. Sin embargo, el código generado no se utilizó de forma directa: fue necesario revisarlo, ejecutarlo y corregir detalles para que funcionara con nuestros datos. El modelo obtenido alcanzó un 0.2675 de exactitud y puede cargarse en el chatbot para clasificar el sentimiento de las reseñas y ofrecer al usuario respuestas más precisas. Como aprendizaje, comprendimos que la IA agiliza el trabajo, pero requiere criterio para validar sus resultados.
+
+-----

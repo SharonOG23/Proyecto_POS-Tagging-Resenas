@@ -1,0 +1,39 @@
+{
+  "clasificador": {
+    "linea_A": {
+      "linea": "A",
+      "modelo_base": "dccuchile/distilbert-base-spanish-uncased",
+      "texto_entrada": "resena",
+      "fuente_polaridad": null,
+      "max_len": 128,
+      "seed": 42,
+      "clases": [
+        "Acción",
+        "Animación",
+        "Aventura",
+        "Biografía",
+        "Comedia",
+        "Crimen",
+        "Drama",
+        "Terror"
+      ],
+      "n_train": 5713,
+      "n_val": 1143,
+      "n_test": 1144,
+      "finetuning": {
+        "accuracy": 0.2674825174825175,
+        "f1_macro": 0.257920779801085
+      },
+      "zero_shot": {
+        "accuracy": 0.22333333333333333,
+        "f1_macro": 0.21984662006649577,
+        "n_muestra": 300
+      },
+      "tfidf_logreg_p2": {
+        "accuracy": 0.27534965034965037,
+        "f1_macro": 0.2750548115117276
+      },
+      "sentimiento_precalculado": null
+    }
+  }
+}
