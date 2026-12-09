@@ -20,3 +20,4 @@ results_finetuning/checkpoint-716/tokenizer.json
 results_finetuning/checkpoint-716/tokenizer_config.json
 results_finetuning/checkpoint-716/trainer_state.json
 src/finetuning_clasificador.py
+results_finetuning/checkpoint-716/training_args.bin
